@@ -22,7 +22,7 @@ dependencies = [
   "numpy>=2.2.0",
   # The time series and HDF5 files the gwmock packages share; HDF5 needs no h5py through it.
   "gwmock-data>=0.2.0",
-  "pydantic>=2.10.0",
+  "pydantic>=2.11.0",
   "scipy>=1.15.0",
   "pyyaml>=6.0",
   "typer>=0.16.0",   # click 8.2 compatibility; the SPEC 0 floor (0.13) predates it
@@ -30,7 +30,7 @@ dependencies = [
 
 [project.optional-dependencies]
 deepextractor = ["huggingface_hub>=0.27.0"]
-frame = ["gwpy>=4.0.0", "lalsuite>=7.24"]
+frame = ["gwpy>=4.0.0", "lalsuite>=7.25"]
 gengli = ["gengli>=0.2.0"]
 gwpy = ["gwpy>=4.0.0"]
 # HDF5 through h5py rather than gwmock-data's built-in writer and pyfive: faster, same files.
