@@ -275,6 +275,13 @@ generated segment advances it by its own duration. A caller driving
 defaults to `0.0`, which makes the catalogue's times seconds from the start of
 the run.
 
+Assigning `gps_start` half a sample or more away from where the previous segment
+ended is read as a gap: the tails of waveforms still running at that boundary
+are dropped. A caller that draws every sample in between itself but labels
+segments by an exact epoch off its sample grid (segments separated by gaps that
+are not a whole number of samples, for instance) calls `relabel_gps_start(t)`
+instead, which times the next segment's rows from `t` and keeps the tails.
+
 ### Parametric glitch models
 
 Two built-in models are described analytically rather than drawn from data:

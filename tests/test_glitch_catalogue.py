@@ -9,6 +9,7 @@ correspond to samples actually present in the output, at the time it claims.
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 from typing import Any
 
@@ -744,3 +745,101 @@ def test_a_one_sample_offset_is_still_treated_as_a_gap() -> None:
     first_row = min(event["sample_index"] for event in events)
     assert first_row > 0, "test is vacuous: a row at sample zero would hide a replayed tail"
     np.testing.assert_array_equal(strain[:first_row], np.zeros(first_row))
+
+
+def _draw_gapped_segments(
+    simulator: InjectGlitches, *, relabel: bool, n_segments: int, seed: int
+) -> tuple[list[np.ndarray], list[list[dict[str, Any]]], list[float], list[int]]:
+    """Draw 4 s segments 0.03 s apart at 64 Hz, the gaps on the floored sample grid.
+
+    Each segment is labelled with its exact epoch, which lies up to one sample after the
+    sample the stream actually starts it on. Returns the segments' strain, their rows, their
+    exact epochs and the sample index each starts on in the unbroken stream.
+    """
+    sampling_frequency = 64.0
+    duration = 4.0
+    stride_samples = (4.0 + 0.03) * sampling_frequency  # 257.92: the 0.03 s gap is 1.92 samples
+    n_samples = int(duration * sampling_frequency)
+    parts, rows, epochs, starts = [], [], [], []
+    drawn = 0
+    for index in range(n_segments):
+        start = math.floor(index * stride_samples)
+        if start > drawn:
+            simulator.generate((start - drawn) / sampling_frequency, sampling_frequency, ["H1"], None)
+            drawn = start
+        epoch = O3_EPOCH + index * stride_samples / sampling_frequency
+        if relabel:
+            simulator.relabel_gps_start(epoch)
+        else:
+            apply_segment_gps_start(simulator, epoch)
+        parts.append(simulator.generate(duration, sampling_frequency, ["H1"], seed=seed if index == 0 else None)["H1"])
+        rows.append(simulator.segment_glitch_events)
+        epochs.append(epoch)
+        starts.append(start)
+        drawn += n_samples
+    return parts, rows, epochs, starts
+
+
+def _scattered_light_for_64_hz() -> ScatteredLightGlitch:
+    return ScatteredLightGlitch(
+        rate=3.0,
+        amplitude_distribution=LogNormalAmplitudeDistribution(mean=1.0, std=0.0),
+        duration=1.0,
+        peak_frequency=10.0,
+    )
+
+
+@pytest.mark.parametrize("relabel", [False, True], ids=["assigned", "relabelled"])
+def test_a_relabelled_contiguous_segment_keeps_its_tail(relabel: bool) -> None:
+    """Relabelling by an exact epoch off the sample grid keeps the tail; assigning does not.
+
+    The drawn samples run on unbroken through the gaps, so every segment must equal the
+    same samples of one single generate call over the whole span. Assigning the exact epoch
+    reads an offset of half a sample or more as a gap and drops the tail there (the
+    `assigned` case pins that unchanged behaviour); `relabel_gps_start` keeps it.
+    """
+    n_segments = 8
+    seed = 5
+    parts, rows, epochs, starts = _draw_gapped_segments(
+        InjectGlitches(_zero_base(["H1"], 64.0), [_scattered_light_for_64_hz()]),
+        relabel=relabel,
+        n_segments=n_segments,
+        seed=seed,
+    )
+    n_samples = parts[0].size
+    total = starts[-1] + n_samples
+    single = InjectGlitches(_zero_base(["H1"], 64.0), [_scattered_light_for_64_hz()]).generate(
+        total / 64.0, 64.0, ["H1"], seed=seed
+    )["H1"]
+
+    # Vacuity guards: some boundary must have an offset of half a sample or more, and a
+    # waveform must run across such a boundary, or neither case shows anything.
+    stride = 257.92
+    jumps = [abs((k - 1) * stride % 1.0 - k * stride % 1.0) for k in range(1, n_segments)]
+    assert any(jump >= 0.5 for jump in jumps), "test is vacuous: no offset reaches half a sample"
+    crossing = [k for k in range(1, n_segments) if jumps[k - 1] >= 0.5 and single[starts[k]] != 0.0]
+    assert crossing, "test is vacuous: no waveform runs across a half-sample boundary"
+
+    matches = [
+        np.array_equal(part, single[start : start + n_samples]) for part, start in zip(parts, starts, strict=True)
+    ]
+    if relabel:
+        assert all(matches)
+    else:
+        assert not all(matches[k] for k in crossing)
+
+    for epoch, segment_rows in zip(epochs, rows, strict=True):
+        for event in segment_rows:
+            assert epoch <= event["gps_start_time"] < epoch + 4.0
+
+
+def test_a_seed_after_a_relabel_still_starts_a_new_realization() -> None:
+    """Relabelling declares the data contiguous; a seed still discards the tails."""
+    simulator = InjectGlitches(_zero_base(["H1"], 64.0), [_scattered_light_for_64_hz()])
+    simulator.relabel_gps_start(O3_EPOCH)
+    simulator.generate(4.0, 64.0, ["H1"], seed=5)
+    assert any(simulator._pending_tails.values()), "test is vacuous: no tail was queued"
+    simulator.relabel_gps_start(O3_EPOCH + 4.0)
+    reseeded = simulator.generate(4.0, 64.0, ["H1"], seed=9)["H1"]
+    fresh = InjectGlitches(_zero_base(["H1"], 64.0), [_scattered_light_for_64_hz()], gps_start=O3_EPOCH + 4.0)
+    np.testing.assert_array_equal(reseeded, fresh.generate(4.0, 64.0, ["H1"], seed=9)["H1"])
