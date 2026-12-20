@@ -553,6 +553,31 @@ class InjectGlitches:
         """
         return [dict(record) for record in self._segment_events]
 
+    def relabel_gps_start(self, gps_start: float) -> None:
+        """Set the GPS time of the next segment's first sample, declaring it contiguous.
+
+        Assigning ``gps_start`` places the next segment and, when the new time is half a
+        sample or more away from where the previous segment ended, reads that as a gap and
+        drops the carried tails. That is the right reading when the caller does not know
+        whether its data continues. A caller that does know -- one that drew every sample
+        in between itself, but labels segments by an exact GPS epoch that need not fall on
+        its sample grid -- calls this instead: the next segment's catalogue rows are timed
+        from ``gps_start``, and the tails continue into it whatever the offset.
+
+        Measured with segments of 4 s, gaps of 0.03 s (1.92 samples) at 64 Hz, the gaps
+        drawn on the floored sample grid: the exact epoch sits up to one sample from the
+        injector's clock, and assigning it dropped the tail at every boundary where the
+        offset reached half a sample, while the drawn data ran on unbroken.
+
+        A seed passed to the next ``generate`` still starts a new realization, tails
+        included.
+
+        Args:
+            gps_start: GPS time of the first sample of the segment generated next.
+        """
+        self.gps_start = float(gps_start)
+        self._contiguous_gps_start = self.gps_start
+
     def reset(self) -> None:
         """Reset the additive wrapper and any resettable base state.
 
