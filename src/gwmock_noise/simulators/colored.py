@@ -572,8 +572,9 @@ class ColoredNoiseSimulator(ConfigurableNoiseSimulator):
         if not self._rngs:
             self._initialize_generators(self.seed)
 
-        self._generated_samples = int(state["generated_samples"])
+        generated_samples = int(state["generated_samples"])
         self._stitcher.import_state(state["stitcher"], self._generate_scheduled_chunk)
+        self._generated_samples = generated_samples
 
     def generate(
         self,

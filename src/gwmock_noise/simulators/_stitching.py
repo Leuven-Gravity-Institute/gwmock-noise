@@ -3,7 +3,8 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Callable, Mapping
+from collections.abc import Callable, Iterator, Mapping
+from contextlib import contextmanager
 from typing import Any
 
 import numpy as np
@@ -176,17 +177,43 @@ class OverlapAddStitcher:
         Returns:
             The generated chunk map.
         """
-        states = None
         if self._rngs is not None:
-            states = {detector: rng.bit_generator.state for detector, rng in self._rngs.items()}
+            self._pre_previous_chunk_rng_states = self._pre_chunk_rng_states
+            self._pre_chunk_rng_states = self._rng_states()
         chunk = chunk_generator()
         self._validate_chunk_map(chunk)
-        # Only once the draw succeeded: a failed one that is tried again is still one chunk of the stream.
-        if states is not None:
-            self._pre_previous_chunk_rng_states = self._pre_chunk_rng_states
-            self._pre_chunk_rng_states = states
         self.chunk_counter += 1
         return chunk
+
+    def _rng_states(self) -> dict[str, Any]:
+        """Return the state of every bound generator."""
+        return {detector: rng.bit_generator.state for detector, rng in (self._rngs or {}).items()}
+
+    @contextmanager
+    def _unchanged_on_failure(self) -> Iterator[None]:
+        """Put the stream and its bound generators back when the block raises.
+
+        A block can draw several chunks, and a draw can fail after some detectors used their
+        generators. Trying the same call again then continues the stream as if nothing had failed.
+        """
+        rng_states = self._rng_states()
+        previous_strain = dict(self.previous_strain)
+        remainder = self._remainder
+        chunk_counter = self.chunk_counter
+        pre_chunk = self._pre_chunk_rng_states
+        pre_previous_chunk = self._pre_previous_chunk_rng_states
+        try:
+            yield
+        except BaseException:
+            for detector, rng_state in rng_states.items():
+                self._rngs[detector].bit_generator.state = rng_state
+            self.previous_strain.clear()
+            self.previous_strain.update(previous_strain)
+            self._remainder = remainder
+            self.chunk_counter = chunk_counter
+            self._pre_chunk_rng_states = pre_chunk
+            self._pre_previous_chunk_rng_states = pre_previous_chunk
+            raise
 
     def export_state(self) -> dict[str, Any]:
         """Return the resume metadata for the current stream boundary.
@@ -222,7 +249,7 @@ class OverlapAddStitcher:
         installed as the continuity history, and the generators are left in
         their post-chunk state ready for the next draw. When the stream stopped
         with samples left over, the chunk before it is regenerated first and the
-        two are blended again to recover them.
+        two are blended again to recover them. An import that raises changes nothing.
 
         Args:
             state: Resume metadata from a stream with the same detectors.
@@ -257,20 +284,21 @@ class OverlapAddStitcher:
             if first_states is None or set(first_states) != set(self.detectors):
                 raise ValueError("resume state does not contain the state its left-over samples are regenerated from.")
 
-        for detector in self.detectors:
-            self._rngs[detector].bit_generator.state = first_states[detector]
+        with self._unchanged_on_failure():
+            for detector in self.detectors:
+                self._rngs[detector].bit_generator.state = first_states[detector]
 
-        self._remainder = {}
-        before_previous = None
-        if remainder_samples:
-            self.chunk_counter = chunk_counter - 2
-            before_previous = self.draw_chunk(chunk_generator)
-        self.chunk_counter = chunk_counter - 1
-        previous = self.draw_chunk(chunk_generator)
-        if before_previous is not None:
-            step = self._blend(before_previous, previous)
-            self._remainder = {detector: step[detector][-remainder_samples:].copy() for detector in self.detectors}
-        self._keep_previous(previous)
+            self._remainder = {}
+            before_previous = None
+            if remainder_samples:
+                self.chunk_counter = chunk_counter - 2
+                before_previous = self.draw_chunk(chunk_generator)
+            self.chunk_counter = chunk_counter - 1
+            previous = self.draw_chunk(chunk_generator)
+            if before_previous is not None:
+                step = self._blend(before_previous, previous)
+                self._remainder = {detector: step[detector][-remainder_samples:].copy() for detector in self.detectors}
+            self._keep_previous(previous)
 
     @property
     def frame_step(self) -> int:
@@ -333,7 +361,9 @@ class OverlapAddStitcher:
         Chunks are drawn until every returned sample lies in a fully blended
         region. Each draw completes ``frame_step`` samples; those beyond the
         request are kept and returned first by the next call. Consecutive calls
-        therefore equal one call for all their samples, whatever their lengths.
+        therefore equal one call for all their samples, whatever their lengths. A
+        call that raises changes nothing when the generators are bound
+        (:meth:`bind_rngs`), so it can be repeated.
 
         Args:
             n_samples: Number of samples to return per detector.
@@ -349,27 +379,28 @@ class OverlapAddStitcher:
         if n_samples <= 0:
             raise ValueError("n_samples must be positive.")
 
-        if self.previous_strain:
-            current = dict(self.previous_strain)
-            self._validate_chunk_map(current)
-        else:
-            for _ in range(discarded_chunks):
-                self.draw_chunk(chunk_generator)
-            current = self.draw_chunk(chunk_generator)
+        with self._unchanged_on_failure():
+            if self.previous_strain:
+                current = dict(self.previous_strain)
+                self._validate_chunk_map(current)
+            else:
+                for _ in range(discarded_chunks):
+                    self.draw_chunk(chunk_generator)
+                current = self.draw_chunk(chunk_generator)
 
-        steps = [self._remainder] if self._remainder else []
-        available = self._remainder_samples
-        while available < n_samples:
-            following = self.draw_chunk(chunk_generator)
-            steps.append(self._blend(current, following))
-            available += self.frame_step
-            current = following
+            steps = [self._remainder] if self._remainder else []
+            available = self._remainder_samples
+            while available < n_samples:
+                following = self.draw_chunk(chunk_generator)
+                steps.append(self._blend(current, following))
+                available += self.frame_step
+                current = following
 
-        realization = {detector: np.concatenate([step[detector] for step in steps]) for detector in self.detectors}
-        self._remainder = (
-            {detector: realization[detector][n_samples:].copy() for detector in self.detectors}
-            if available > n_samples
-            else {}
-        )
-        self._keep_previous(current)
-        return {detector: realization[detector][:n_samples] for detector in self.detectors}
+            realization = {detector: np.concatenate([step[detector] for step in steps]) for detector in self.detectors}
+            self._remainder = (
+                {detector: realization[detector][n_samples:].copy() for detector in self.detectors}
+                if available > n_samples
+                else {}
+            )
+            self._keep_previous(current)
+            return {detector: realization[detector][:n_samples] for detector in self.detectors}

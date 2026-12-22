@@ -159,31 +159,62 @@ def test_a_resumed_stream_can_be_stopped_and_resumed_again(tmp_path: Path) -> No
     np.testing.assert_array_equal(np.concatenate(parts, axis=1), whole)
 
 
-def test_a_window_drawn_at_the_second_attempt_does_not_spoil_the_resume_state(tmp_path: Path) -> None:
-    """A caller may try again after a failed draw; the state saved afterwards must still give the same stream."""
-    frames = [50] * 9
-    whole = _generate(_colored(tmp_path), [sum(frames)])
-    simulator = _colored(tmp_path)
-    before = _generate(simulator, frames[:3])
-    draw = simulator._generate_scheduled_chunk
-    attempts = []
+def _fail_once(simulator: NoiseSimulator, call: int, *, after: int) -> None:
+    """Make the *call*-th window fail once, *after* that many detectors used their generators."""
+    draw = simulator._generate_single_realization
+    calls = []
 
-    def fail_once() -> dict[str, np.ndarray]:
-        attempts.append(None)
-        if len(attempts) == 1:
+    def fail(detector: str) -> np.ndarray:
+        calls.append(detector)
+        if len(calls) == (call - 1) * len(DETECTORS) + after + 1:
             raise OSError("not now")
-        return draw()
+        return draw(detector)
 
-    simulator._generate_scheduled_chunk = fail_once
+    simulator._generate_single_realization = fail
+
+
+@pytest.mark.parametrize("make", [_colored, _scheduled])
+@pytest.mark.parametrize("call", [1, 2])
+@pytest.mark.parametrize("after", [0, 1])
+def test_a_call_that_failed_can_be_repeated(tmp_path: Path, make: Callable, call: int, after: int) -> None:
+    """The stream goes on as if nothing had failed, and so does one resumed from a later state."""
+    frames = [50] * 3 + [300] * 3
+    whole = _generate(make(tmp_path), [sum(frames)])
+    simulator = make(tmp_path)
+    before = _generate(simulator, frames[:3])
+    _fail_once(simulator, call, after=after)
     with pytest.raises(OSError, match="not now"):
-        _generate(simulator, [300], start=False)
-    after = _generate(simulator, frames[3:6], start=False)
-    assert len(attempts) > 1  # the second attempt drew a window
+        _generate(simulator, frames[3:4], start=False)
+    again = _generate(simulator, frames[3:4], start=False)
+    state = json.loads(json.dumps(simulator.export_state()))
+    rest = _generate(simulator, frames[4:], start=False)
+    np.testing.assert_array_equal(np.concatenate([before, again, rest], axis=1), whole)
 
-    resumed = _colored(tmp_path)
-    resumed.import_state(json.loads(json.dumps(simulator.export_state())))
-    rest = _generate(resumed, frames[6:], start=False)
-    np.testing.assert_array_equal(np.concatenate([before, after, rest], axis=1), whole)
+    resumed = make(tmp_path)
+    resumed.import_state(state)
+    np.testing.assert_array_equal(_generate(resumed, frames[4:], start=False), rest)
+
+
+@pytest.mark.parametrize("call", [1, 2])
+@pytest.mark.parametrize("after", [0, 1])
+def test_a_resume_that_failed_changes_nothing(tmp_path: Path, call: int, after: int) -> None:
+    """The simulator continues its own stream, or resumes at the second attempt."""
+    stopped = _colored(tmp_path)
+    _generate(stopped, [300])
+    state = stopped.export_state()
+    expected = _generate(stopped, [300], start=False)
+
+    simulator = _colored(tmp_path)
+    own = _generate(_colored(tmp_path), [50, 200])
+    head = _generate(simulator, [50])
+    exported = simulator.export_state()
+    _fail_once(simulator, call, after=after)
+    with pytest.raises(OSError, match="not now"):
+        simulator.import_state(state)
+    assert simulator.export_state() == exported
+    np.testing.assert_array_equal(np.concatenate([head, _generate(simulator, [200], start=False)], axis=1), own)
+    simulator.import_state(state)
+    np.testing.assert_array_equal(_generate(simulator, [300], start=False), expected)
 
 
 def test_a_new_seed_starts_a_new_stream(tmp_path: Path) -> None:
