@@ -1095,9 +1095,10 @@ strain_h1 = np.concatenate([chunk["H1"] for chunk in first_three_chunks])
 ```
 
 `open_stream(...)` is the supported public continuation surface for
-`NoiseSimulator` implementations. Shipped colored and correlated simulators keep
-their overlap-add state inside the iterator, so concatenating sequential chunks
-reproduces the same realization as one seeded single-shot `generate(...)` call.
+`NoiseSimulator` implementations. The shipped colored, correlated and Schumann
+simulators keep their overlap-add state inside the iterator, so concatenating
+sequential chunks of any length reproduces the same realization as one seeded
+single-shot `generate(...)` call.
 
 <!-- prettier-ignore-start -->
 !!! note "Seeded multi-detector white noise changed after v0.15.0"
@@ -1298,7 +1299,8 @@ stopped stream needs to resume, without writing generated strain to disk.
 `export_state()` returns a picklable snapshot of the bit-generator state and the
 chunk counter (plus the filter memory for the FIR simulator), and
 `import_state(snapshot)` on an identically configured simulator restores it by
-regenerating the previous window from the bit-generator state:
+regenerating the previous window, and any samples left over from the last step,
+from the bit-generator state:
 
 ```python
 snapshot = simulator.export_state()
