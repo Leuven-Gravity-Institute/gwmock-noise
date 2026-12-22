@@ -176,11 +176,15 @@ class OverlapAddStitcher:
         Returns:
             The generated chunk map.
         """
+        states = None
         if self._rngs is not None:
-            self._pre_previous_chunk_rng_states = self._pre_chunk_rng_states
-            self._pre_chunk_rng_states = {detector: rng.bit_generator.state for detector, rng in self._rngs.items()}
+            states = {detector: rng.bit_generator.state for detector, rng in self._rngs.items()}
         chunk = chunk_generator()
         self._validate_chunk_map(chunk)
+        # Only once the draw succeeded: a failed one that is tried again is still one chunk of the stream.
+        if states is not None:
+            self._pre_previous_chunk_rng_states = self._pre_chunk_rng_states
+            self._pre_chunk_rng_states = states
         self.chunk_counter += 1
         return chunk
 

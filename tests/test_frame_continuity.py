@@ -159,6 +159,33 @@ def test_a_resumed_stream_can_be_stopped_and_resumed_again(tmp_path: Path) -> No
     np.testing.assert_array_equal(np.concatenate(parts, axis=1), whole)
 
 
+def test_a_window_drawn_at_the_second_attempt_does_not_spoil_the_resume_state(tmp_path: Path) -> None:
+    """A caller may try again after a failed draw; the state saved afterwards must still give the same stream."""
+    frames = [50] * 9
+    whole = _generate(_colored(tmp_path), [sum(frames)])
+    simulator = _colored(tmp_path)
+    before = _generate(simulator, frames[:3])
+    draw = simulator._generate_scheduled_chunk
+    attempts = []
+
+    def fail_once() -> dict[str, np.ndarray]:
+        attempts.append(None)
+        if len(attempts) == 1:
+            raise OSError("not now")
+        return draw()
+
+    simulator._generate_scheduled_chunk = fail_once
+    with pytest.raises(OSError, match="not now"):
+        _generate(simulator, [300], start=False)
+    after = _generate(simulator, frames[3:6], start=False)
+    assert len(attempts) > 1  # the second attempt drew a window
+
+    resumed = _colored(tmp_path)
+    resumed.import_state(json.loads(json.dumps(simulator.export_state())))
+    rest = _generate(resumed, frames[6:], start=False)
+    np.testing.assert_array_equal(np.concatenate([before, after, rest], axis=1), whole)
+
+
 def test_a_new_seed_starts_a_new_stream(tmp_path: Path) -> None:
     """Samples left over from one stream never open the next."""
     simulator = _colored(tmp_path)
