@@ -246,48 +246,6 @@ class CorrelatedNoiseSimulator(ConfigurableNoiseSimulator):
             window_size=self._window_size,
         )
 
-    def _simulate(self, *, n_samples: int) -> dict[str, np.ndarray]:
-        """Generate a prefix-consistent realization from shared correlated chunks."""
-        history = self.previous_strain
-        if history:
-            self._stitcher._validate_chunk_map(history)
-            current_raw = {detector: history[detector].copy() for detector in self.detectors}
-        else:
-            warmup = self._generate_realization_chunk()
-            self._stitcher._validate_chunk_map(warmup)
-            current_raw = self._generate_realization_chunk()
-            self._stitcher._validate_chunk_map(current_raw)
-
-        overlap_size = self._stitcher.overlap_size
-        frame_step = self._stitcher.window_size - overlap_size
-        emitted_segments = {detector: [] for detector in self.detectors}
-        produced_samples = 0
-
-        while produced_samples < n_samples:
-            next_raw = self._generate_realization_chunk()
-            self._stitcher._validate_chunk_map(next_raw)
-
-            for detector in self.detectors:
-                # An odd window leaves samples between the two crossfades that
-                # belong to neither overlap; emit them so each frame contributes
-                # exactly ``frame_step`` samples. Empty for even windows.
-                emitted_segments[detector].append(current_raw[detector][overlap_size:-overlap_size])
-                blended_overlap = (
-                    (current_raw[detector][-overlap_size:] * self._stitcher._window_out)
-                    + (next_raw[detector][:overlap_size] * self._stitcher._window_in)
-                ) / self._stitcher._blend_norm
-                emitted_segments[detector].append(blended_overlap)
-                current_raw[detector] = next_raw[detector].copy()
-
-            produced_samples += frame_step
-
-        realization = {
-            detector: np.concatenate(segments)[:n_samples] for detector, segments in emitted_segments.items()
-        }
-        self.previous_strain.clear()
-        self.previous_strain.update({detector: current_raw[detector].copy() for detector in self.detectors})
-        return realization
-
     def reset(self) -> None:
         """Clear continuity and RNG state."""
         self._stitcher.reset()
@@ -341,7 +299,7 @@ class CorrelatedNoiseSimulator(ConfigurableNoiseSimulator):
         n_samples = round(duration * sampling_frequency)
         if n_samples < 1:
             raise ValueError("duration and sampling_frequency must produce at least one sample.")
-        return self._simulate(n_samples=n_samples)
+        return self._stitcher.stitch(n_samples=n_samples, chunk_generator=self._generate_realization_chunk)
 
     def generate_stream(
         self,

@@ -259,7 +259,6 @@ class ColoredNoiseSimulator(ConfigurableNoiseSimulator):
 
         self._rngs: dict[str, np.random.Generator] = {}
         self._generated_samples = 0
-        self._last_chunk_midpoint: float | None = None
         self._psd_anchors: list[tuple[float, np.ndarray]] = []
 
         self._validate_runtime(duration=duration, sampling_frequency=sampling_frequency, detectors=self.detectors)
@@ -502,53 +501,15 @@ class ColoredNoiseSimulator(ConfigurableNoiseSimulator):
         interpolated[self._frequency_mask] = np.exp(log_psd)
         return interpolated
 
-    def _simulate(self, *, n_samples: int) -> dict[str, np.ndarray]:
-        """Generate a prefix-consistent realization while updating the PSD per frame."""
-        overlap_size = self._stitcher.overlap_size
-        frame_step = self._stitcher.window_size - overlap_size
-        next_frame_midpoint = self._generated_samples if self.previous_strain else -frame_step
+    def _generate_scheduled_chunk(self) -> dict[str, np.ndarray]:
+        """Generate the stitcher's next chunk with the PSD scheduled for its midpoint.
 
-        def chunk_generator() -> dict[str, np.ndarray]:
-            nonlocal next_frame_midpoint
-            self._psd = self._interpolate_psd(next_frame_midpoint / self.sampling_frequency)
-            self._last_chunk_midpoint = next_frame_midpoint
-            next_frame_midpoint += frame_step
-            return self._generate_realization_chunk()
-
-        history = self.previous_strain
-        if history:
-            self._stitcher._validate_chunk_map(history)
-            current_raw = {detector: history[detector].copy() for detector in self.detectors}
-        else:
-            warmup = self._stitcher.draw_chunk(chunk_generator)
-            current_raw = {detector: warmup[detector].copy() for detector in self.detectors}
-
-        emitted_segments = {detector: [] for detector in self.detectors}
-        produced_samples = 0
-
-        while produced_samples < n_samples:
-            next_raw = self._stitcher.draw_chunk(chunk_generator)
-
-            for detector in self.detectors:
-                # An odd window leaves samples between the two crossfades that
-                # belong to neither overlap; emit them so each frame contributes
-                # exactly ``frame_step`` samples. Empty for even windows.
-                emitted_segments[detector].append(current_raw[detector][overlap_size:-overlap_size])
-                blended_overlap = (
-                    (current_raw[detector][-overlap_size:] * self._stitcher._window_out)
-                    + (next_raw[detector][:overlap_size] * self._stitcher._window_in)
-                ) / self._stitcher._blend_norm
-                emitted_segments[detector].append(blended_overlap)
-                current_raw[detector] = next_raw[detector].copy()
-
-            produced_samples += frame_step
-
-        realization = {
-            detector: np.concatenate(segments)[:n_samples] for detector, segments in emitted_segments.items()
-        }
-        self.previous_strain.clear()
-        self.previous_strain.update({detector: current_raw[detector].copy() for detector in self.detectors})
-        return realization
+        The first output sample is the midpoint of the second chunk, so the chunks'
+        midpoints are ``-frame_step, 0, frame_step, ...`` samples into the output.
+        """
+        midpoint = (self._stitcher.chunk_counter - 1) * self._stitcher.frame_step
+        self._psd = self._interpolate_psd(midpoint / self.sampling_frequency)
+        return self._generate_realization_chunk()
 
     def _initialize_generators(self, seed: int | None) -> None:
         """Initialize per-detector random-number generators."""
@@ -581,7 +542,6 @@ class ColoredNoiseSimulator(ConfigurableNoiseSimulator):
         self._stitcher.reset()
         self._rngs = {}
         self._generated_samples = 0
-        self._last_chunk_midpoint = None
         if self._psd_anchors:
             self._psd = self._psd_anchors[0][1].copy()
 
@@ -589,13 +549,12 @@ class ColoredNoiseSimulator(ConfigurableNoiseSimulator):
         """Return a picklable snapshot of the running crossfade stream.
 
         The snapshot persists the bit-generator state and the chunk counter of
-        the stitcher plus the bookkeeping needed to interpolate the PSD schedule
-        on resume. It contains no cached strain: the previous window is
-        regenerated from the bit-generator state.
+        the stitcher; the counter also places the PSD schedule on resume. It
+        contains no cached strain: the previous window, and any samples left over
+        from the last call, are regenerated from the bit-generator state.
         """
         return {
             "generated_samples": self._generated_samples,
-            "last_chunk_midpoint": self._last_chunk_midpoint,
             "stitcher": self._stitcher.export_state(),
         }
 
@@ -614,10 +573,7 @@ class ColoredNoiseSimulator(ConfigurableNoiseSimulator):
             self._initialize_generators(self.seed)
 
         self._generated_samples = int(state["generated_samples"])
-        self._last_chunk_midpoint = state["last_chunk_midpoint"]
-        if self._last_chunk_midpoint is not None:
-            self._psd = self._interpolate_psd(self._last_chunk_midpoint / self.sampling_frequency)
-        self._stitcher.import_state(state["stitcher"], self._generate_realization_chunk)
+        self._stitcher.import_state(state["stitcher"], self._generate_scheduled_chunk)
 
     def generate(
         self,
@@ -669,7 +625,9 @@ class ColoredNoiseSimulator(ConfigurableNoiseSimulator):
             self._initialize_generators(self.seed)
 
         n_samples = round(duration * sampling_frequency)
-        realization = self._simulate(n_samples=n_samples)
+        realization = self._stitcher.stitch(
+            n_samples=n_samples, chunk_generator=self._generate_scheduled_chunk, discarded_chunks=0
+        )
         self._generated_samples += n_samples
         return realization
 
