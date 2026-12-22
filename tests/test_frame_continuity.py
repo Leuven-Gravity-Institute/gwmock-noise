@@ -217,6 +217,24 @@ def test_a_resume_that_failed_changes_nothing(tmp_path: Path, call: int, after: 
     np.testing.assert_array_equal(_generate(simulator, [300], start=False), expected)
 
 
+def test_generators_bound_during_a_failed_draw_are_dropped() -> None:
+    """The error that stopped the draw is the one raised, and the first generators go on where they were."""
+    rng = np.random.default_rng(SEED)
+    expected = np.random.default_rng(SEED).standard_normal(8)
+    stitcher = OverlapAddStitcher(["H1"], window_size=8, overlap_size=4)
+    stitcher.bind_rngs({"H1": rng})
+
+    def bind_others() -> dict[str, np.ndarray]:
+        rng.standard_normal(3)
+        stitcher.bind_rngs({"H1": np.random.Generator(np.random.MT19937(1))})
+        raise OSError("not now")
+
+    with pytest.raises(OSError, match="not now"):
+        stitcher.stitch(n_samples=4, chunk_generator=bind_others)
+    assert stitcher._rngs == {"H1": rng}
+    np.testing.assert_array_equal(rng.standard_normal(8), expected)
+
+
 def test_a_new_seed_starts_a_new_stream(tmp_path: Path) -> None:
     """Samples left over from one stream never open the next."""
     simulator = _colored(tmp_path)

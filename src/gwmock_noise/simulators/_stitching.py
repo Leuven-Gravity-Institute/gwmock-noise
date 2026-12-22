@@ -196,6 +196,7 @@ class OverlapAddStitcher:
         A block can draw several chunks, and a draw can fail after some detectors used their
         generators. Trying the same call again then continues the stream as if nothing had failed.
         """
+        rngs = self._rngs
         rng_states = self._rng_states()
         previous_strain = dict(self.previous_strain)
         remainder = self._remainder
@@ -205,8 +206,10 @@ class OverlapAddStitcher:
         try:
             yield
         except BaseException:
+            # The generators bound at the start, should the block have bound others.
+            self._rngs = rngs
             for detector, rng_state in rng_states.items():
-                self._rngs[detector].bit_generator.state = rng_state
+                rngs[detector].bit_generator.state = rng_state
             self.previous_strain.clear()
             self.previous_strain.update(previous_strain)
             self._remainder = remainder
