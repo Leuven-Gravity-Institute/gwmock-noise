@@ -198,7 +198,8 @@ class ColoredNoiseSimulator(ConfigurableNoiseSimulator):
             fill_below_cutoff: Whether to generate noise from 0 Hz up to ``low_frequency_cutoff`` as
                 well, with the PSD held at its value at the cutoff. Otherwise that band is almost
                 empty, and the faint low-frequency tail of a signal or glitch added to the noise
-                stands out in it.
+                stands out in it. The noise then also keeps its level up to the Nyquist frequency when
+                the band reaches it, instead of being tapered over the last hertz.
 
         Raises:
             TypeError: If ``fill_below_cutoff`` is not a boolean, or the covariance tolerance is not a real number.
@@ -403,7 +404,10 @@ class ColoredNoiseSimulator(ConfigurableNoiseSimulator):
         taper = _tukey_window(masked_frequencies.size, alpha=_resolve_taper_alpha(masked_frequencies))
         if self.fill_below_cutoff:
             self._check_filled(interpolated_psd[0])
-            taper[: taper.size // 2] = 1.0  # the band reaches 0 Hz, so it has no lower edge to smooth
+            # A band that reaches 0 Hz has no lower edge to smooth, nor one that reaches Nyquist an upper edge.
+            taper[: taper.size // 2] = 1.0
+            if self._high_frequency_cutoff >= self.sampling_frequency / 2.0:
+                taper[taper.size // 2 :] = 1.0
         psd[self._frequency_mask] *= taper
         return psd
 

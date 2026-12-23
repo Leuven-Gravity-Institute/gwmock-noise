@@ -42,10 +42,9 @@ def _psd(frequencies: np.ndarray) -> np.ndarray:
     return np.interp(frequencies, *load_spectral_series(_PSD, kind="PSD"))
 
 
-def _burst(n: int, snr: float) -> np.ndarray:
-    """A 70 Hz sine-Gaussian in the middle of the data, of the given signal-to-noise ratio above the cutoff."""
+def _burst(n: int, snr: float, frequency: float = 70.0, quality: float = 3.0) -> np.ndarray:
+    """A sine-Gaussian in the middle of the data, of the given signal-to-noise ratio above the cutoff."""
     time = (np.arange(n) - n // 2) / _RATE
-    quality, frequency = 3.0, 70.0
     burst = np.sin(2 * np.pi * frequency * time) * np.exp(-((2 * np.pi * frequency * time / quality) ** 2) / 2)
     frequencies = np.fft.rfftfreq(n, 1 / _RATE)
     band = (frequencies >= _CUTOFF) & (frequencies < _RATE / 2)
@@ -72,18 +71,40 @@ def test_the_band_below_the_cutoff_is_at_the_level_of_the_cutoff_and_the_band_ab
     frequencies = np.fft.rfftfreq(n, 1 / _RATE)
     level = _psd(np.array([_CUTOFF]))[0]
     # Averages of 128 segments over at least 20 bins scatter by about 2 %; the PSD is steep, so it is compared by ratio.
-    for low, high, target in ((0.5, 2.0, level), (3.0, 5.0, None), (10.0, 40.0, None), (100.0, 900.0, None)):
+    for low, high, target in (
+        (0.5, 2.0, level),
+        (3.0, 5.0, None),
+        (10.0, 40.0, None),
+        (100.0, 900.0, None),
+        (1022.0, 1023.9, None),
+    ):
         band = (frequencies >= low) & (frequencies <= high)
         expected = _psd(frequencies[band]) if target is None else target
         assert np.mean(power[band] / expected) == pytest.approx(1.0, abs=0.1), (low, high)
 
 
-@pytest.mark.parametrize(("low", "high"), [(0.0, 0.5), (0.5, 1.0), (0.9, 1.9), (1.9, 2.4), (1020.0, 1024.0)])
+@pytest.mark.parametrize(("low", "high"), [(0.0, 0.5), (0.5, 1.0), (0.9, 1.9), (1.9, 2.4)])
 def test_a_burst_of_snr_5_is_far_below_the_noise_in_every_band_at_the_edges(low, high):
     """A weak burst cannot be seen below the cutoff, nor at the Nyquist frequency."""
     noise = _noise(192.0)
     typical = np.median(_envelope(noise, low, high))
     assert _envelope(_burst(noise.size, 5.0), low, high).max() < 0.01 * typical
+
+
+def test_a_burst_at_the_nyquist_frequency_does_not_stand_out_in_a_thin_edge():
+    """The last hertz keeps its noise, so a burst there is as hard to see as one of the same SNR elsewhere."""
+    low, high = 1023.9, 1024.0
+    burst = _envelope(_burst(int(192 * _RATE), 5.0, 1023.95, quality=16000.0), low, high).max()
+    on, off = (_envelope(_noise(192.0, fill_below_cutoff=fill), low, high) for fill in (True, False))
+    assert burst < 5 * np.median(on)
+    assert burst > 10 * np.median(off)
+
+
+def test_a_band_that_ends_below_the_nyquist_frequency_keeps_its_upper_taper():
+    """There the noise ends, and the taper is what keeps the end from ringing."""
+    filled, plain = (_simulator(fill_below_cutoff=fill, high_frequency_cutoff=100.0) for fill in (True, False))
+    upper = filled._frequency_grid > 50.0
+    np.testing.assert_allclose(filled._psd[upper], plain._psd[upper], rtol=1e-9, atol=0.0)
 
 
 def test_without_the_setting_the_same_burst_stands_out():
