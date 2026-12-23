@@ -174,6 +174,7 @@ class ColoredNoiseSimulator(ConfigurableNoiseSimulator):
         high_frequency_cutoff: float | None = None,
         window_duration: float | None = None,
         covariance_tolerance: float | None = None,
+        fill_below_cutoff: bool = False,
     ) -> None:
         """Initialize the simulator.
 
@@ -194,14 +195,20 @@ class ColoredNoiseSimulator(ConfigurableNoiseSimulator):
             covariance_tolerance: Largest acceptable total covariance error. When given, the
                 window is chosen from the bundled evaluated errors (see the class docstring),
                 and ``psd_file`` must name a bundled curve.
+            fill_below_cutoff: Whether to generate noise from 0 Hz up to ``low_frequency_cutoff`` as
+                well, with the PSD held at its value at the cutoff. Otherwise that band is almost
+                empty, and the faint low-frequency tail of a signal or glitch added to the noise
+                stands out in it.
 
         Raises:
-            TypeError: If the covariance tolerance is not a real number.
+            TypeError: If ``fill_below_cutoff`` is not a boolean, or the covariance tolerance is not a real number.
             ValueError: If the PSD sources or their axes are inconsistent, or if a covariance
                 tolerance is combined with a setting it chooses itself.
             UnsupportedCovarianceToleranceError: If no bundled evaluated error covers the
                 requested tolerance, curve and sampling frequency.
         """
+        if not isinstance(fill_below_cutoff, bool):
+            raise TypeError(f"fill_below_cutoff must be true or false, got {fill_below_cutoff!r}.")
         choice = self._choose_for_tolerance(
             covariance_tolerance,
             psd_file=psd_file,
@@ -211,6 +218,7 @@ class ColoredNoiseSimulator(ConfigurableNoiseSimulator):
             low_frequency_cutoff=low_frequency_cutoff,
             high_frequency_cutoff=high_frequency_cutoff,
             window_duration=window_duration,
+            fill_below_cutoff=fill_below_cutoff,
         )
         if choice is not None:
             low_frequency_cutoff = 0.0
@@ -253,6 +261,7 @@ class ColoredNoiseSimulator(ConfigurableNoiseSimulator):
         self.low_frequency_cutoff = low_frequency_cutoff
         self.high_frequency_cutoff = high_frequency_cutoff
         self.window_duration = window_duration
+        self.fill_below_cutoff = fill_below_cutoff
         # Validated by the window choice above; stored as a float so the metadata stays JSON-serialisable.
         self.covariance_tolerance = None if covariance_tolerance is None else float(covariance_tolerance)
         self._covariance_choice = choice
@@ -281,6 +290,7 @@ class ColoredNoiseSimulator(ConfigurableNoiseSimulator):
         low_frequency_cutoff: float | None,
         high_frequency_cutoff: float | None,
         window_duration: float | None,
+        fill_below_cutoff: bool,
     ) -> CrossfadeChoice | None:
         """Return the window a covariance tolerance chooses, or ``None`` without one.
 
@@ -296,6 +306,7 @@ class ColoredNoiseSimulator(ConfigurableNoiseSimulator):
             "low_frequency_cutoff": low_frequency_cutoff,
             "high_frequency_cutoff": high_frequency_cutoff,
             "window_duration": window_duration,
+            "fill_below_cutoff": fill_below_cutoff or None,
         }
         given = [name for name, value in conflicting.items() if value is not None]
         if given:
@@ -359,9 +370,8 @@ class ColoredNoiseSimulator(ConfigurableNoiseSimulator):
         self._high_frequency_cutoff = (
             self.high_frequency_cutoff if self.high_frequency_cutoff is not None else self.sampling_frequency / 2.0
         )
-        self._frequency_mask = (self._frequency_grid >= self.low_frequency_cutoff) & (
-            self._frequency_grid <= self._high_frequency_cutoff
-        )
+        lowest = 0.0 if self.fill_below_cutoff else self.low_frequency_cutoff
+        self._frequency_mask = (self._frequency_grid >= lowest) & (self._frequency_grid <= self._high_frequency_cutoff)
         if not np.any(self._frequency_mask):
             raise ValueError("The requested frequency range contains no simulation bins.")
 
@@ -386,12 +396,23 @@ class ColoredNoiseSimulator(ConfigurableNoiseSimulator):
         psd = np.zeros_like(self._frequency_grid, dtype=float)
         masked_frequencies = self._frequency_grid[self._frequency_mask]
         self._psd_input_spacing = min(self._psd_input_spacing, median_frequency_spacing(psd_frequencies))
-        interpolated_psd = np.interp(masked_frequencies, psd_frequencies, psd_values, left=0.0, right=0.0)
+        # Below the cutoff there are bins only when that band is filled, at the PSD's value at the cutoff.
+        read_at = np.maximum(masked_frequencies, self.low_frequency_cutoff)
+        interpolated_psd = np.interp(read_at, psd_frequencies, psd_values, left=0.0, right=0.0)
         psd[self._frequency_mask] = np.clip(interpolated_psd, a_min=0.0, a_max=None)
-        psd[self._frequency_mask] *= _tukey_window(
-            masked_frequencies.size, alpha=_resolve_taper_alpha(masked_frequencies)
-        )
+        taper = _tukey_window(masked_frequencies.size, alpha=_resolve_taper_alpha(masked_frequencies))
+        if self.fill_below_cutoff:
+            self._check_filled(interpolated_psd[0])
+            taper[: taper.size // 2] = 1.0  # the band reaches 0 Hz, so it has no lower edge to smooth
+        psd[self._frequency_mask] *= taper
         return psd
+
+    def _check_filled(self, level: float) -> None:
+        if not level > 0.0:
+            raise ValueError(
+                f"fill_below_cutoff needs a PSD that is positive at low_frequency_cutoff "
+                f"({self.low_frequency_cutoff:g} Hz), got {level:g}: there is nothing to fill the band with."
+            )
 
     def _load_psd_anchors(self) -> list[tuple[float, np.ndarray]]:
         """Load all configured PSD anchors onto the current simulator grid."""
@@ -435,6 +456,10 @@ class ColoredNoiseSimulator(ConfigurableNoiseSimulator):
         self._validate_array_frequency_axis()
         psd = self.psd_array.copy()
         psd[~self._frequency_mask] = 0.0
+        if self.fill_below_cutoff:
+            first = int(np.searchsorted(self._frequency_grid, self.low_frequency_cutoff))
+            self._check_filled(psd[first])
+            psd[:first] = psd[first]
         return np.clip(psd, a_min=0.0, a_max=None)
 
     def _validate_array_frequency_axis(self) -> None:
@@ -662,6 +687,7 @@ class ColoredNoiseSimulator(ConfigurableNoiseSimulator):
                 ],
                 "low_frequency_cutoff": self.low_frequency_cutoff,
                 "high_frequency_cutoff": self._high_frequency_cutoff,
+                "fill_below_cutoff": self.fill_below_cutoff,
                 "window_duration": self.window_duration,
                 "window_size": self._window_size,
                 "overlap_size": self._overlap_size,

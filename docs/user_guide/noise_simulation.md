@@ -811,6 +811,37 @@ When the window is too coarse for the input spectrum (or for the requested
 `gwmock-noise` logger suggesting a larger `window_duration`. A larger window
 improves resolution at the cost of more samples per synthesis block.
 
+## Filling the band below the cutoff
+
+The colored simulator generates no noise below `low_frequency_cutoff`, so that
+band is almost empty. Real detector noise is loudest there. An empty band
+matters when signals or glitches are added to the noise: their faint
+low-frequency tails, far below any real noise, are the loudest thing in it. In a
+data challenge a participant can low-pass the data and read off the times of
+weak events that a search of the analysis band would miss.
+
+`fill_below_cutoff=True` generates noise from 0 Hz up to the cutoff as well,
+with the PSD held at its value at the cutoff:
+
+```python
+from gwmock_noise import ColoredNoiseSimulator
+
+simulator = ColoredNoiseSimulator(
+    psd_file="ET2026a_10km_psd",
+    detectors=["E1"],
+    sampling_frequency=4096.0,
+    low_frequency_cutoff=2.5,
+    fill_below_cutoff=True,
+)
+```
+
+Above the cutoff the noise follows the PSD as before, without the 1 Hz taper
+that otherwise smooths the lower edge. The setting changes the realization a
+seed gives, and it is off by default. The PSD must be positive at the cutoff. A
+band left empty above `high_frequency_cutoff` is not filled: leave that cutoff
+at the Nyquist frequency for data that hides injections. The correlated and
+Schumann simulators do not take the setting.
+
 ## Choosing the window from a covariance tolerance
 
 The colored simulator crossfades independently drawn windows, so the covariance
