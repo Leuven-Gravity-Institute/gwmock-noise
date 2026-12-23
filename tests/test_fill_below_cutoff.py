@@ -124,6 +124,22 @@ def test_frames_and_a_resumed_stream_equal_one_long_stretch():
     np.testing.assert_array_equal(np.concatenate([first, resumed.generate(56.0, _RATE, ["A"])["A"]]), whole)
 
 
+@pytest.mark.parametrize("filled", [True, False])
+def test_a_stream_saved_with_the_other_setting_is_refused(filled):
+    """Resuming it would continue a different stream; a snapshot older than the setting was not filled."""
+    saved = _simulator(fill_below_cutoff=filled)
+    saved.generate(40.0, _RATE, ["A"])
+    state = saved.export_state()
+    with pytest.raises(ValueError, match=f"fill_below_cutoff={filled}"):
+        _simulator(fill_below_cutoff=not filled).import_state(state)
+    del state["fill_below_cutoff"]
+    if filled:
+        with pytest.raises(ValueError, match="fill_below_cutoff=False"):
+            _simulator().import_state(state)
+    else:
+        _simulator(fill_below_cutoff=False).import_state(state)
+
+
 def test_a_noise_configuration_takes_the_setting_and_its_metadata_says_so():
     """The setting is an option of the colored component and is recorded."""
     options = {"psd_file": _PSD, "low_frequency_cutoff": _CUTOFF, "fill_below_cutoff": True}

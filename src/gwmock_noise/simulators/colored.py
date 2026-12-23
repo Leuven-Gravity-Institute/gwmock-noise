@@ -581,6 +581,7 @@ class ColoredNoiseSimulator(ConfigurableNoiseSimulator):
         return {
             "generated_samples": self._generated_samples,
             "stitcher": self._stitcher.export_state(),
+            "fill_below_cutoff": self.fill_below_cutoff,
         }
 
     def import_state(self, state: dict[str, Any]) -> None:
@@ -596,6 +597,12 @@ class ColoredNoiseSimulator(ConfigurableNoiseSimulator):
             raise ValueError("The simulator must be configured before importing state.")
         if not self._rngs:
             self._initialize_generators(self.seed)
+        filled = bool(state.get("fill_below_cutoff", False))  # absent from snapshots older than the setting
+        if filled != self.fill_below_cutoff:
+            raise ValueError(
+                f"The saved stream has fill_below_cutoff={filled}, and this simulator {self.fill_below_cutoff}: "
+                "it would continue as a different stream."
+            )
 
         generated_samples = int(state["generated_samples"])
         self._stitcher.import_state(state["stitcher"], self._generate_scheduled_chunk)
