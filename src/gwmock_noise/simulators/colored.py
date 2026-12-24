@@ -199,7 +199,8 @@ class ColoredNoiseSimulator(ConfigurableNoiseSimulator):
                 well, with the PSD held at its value at the cutoff. Otherwise that band is almost
                 empty, and the faint low-frequency tail of a signal or glitch added to the noise
                 stands out in it. The noise then also keeps its level up to the Nyquist frequency when
-                the band reaches it, instead of being tapered over the last hertz.
+                the band reaches it, instead of being tapered over the last hertz. A ``psd_array`` has
+                no values between its bins, so its level is that of the first bin at or above the cutoff.
 
         Raises:
             TypeError: If ``fill_below_cutoff`` is not a boolean, or the covariance tolerance is not a real number.

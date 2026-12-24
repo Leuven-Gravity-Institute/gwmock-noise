@@ -176,6 +176,22 @@ def test_a_noise_configuration_takes_the_setting_and_its_metadata_says_so():
     np.testing.assert_array_equal(built.generate(64.0, _RATE, ["A"])["A"], _noise(64.0))
 
 
+def test_an_array_fills_from_its_first_bin_at_or_above_the_cutoff():
+    """An array may be zero below the cutoff, so nothing is interpolated across it."""
+    frequencies = np.arange(9.0)
+    psd = np.where(frequencies >= 3, frequencies + 1, 0.0)
+    simulator = ColoredNoiseSimulator(
+        psd_array=psd,
+        frequencies=frequencies,
+        detectors=["A"],
+        sampling_frequency=16.0,
+        window_duration=1.0,
+        low_frequency_cutoff=2.5,
+        fill_below_cutoff=True,
+    )
+    np.testing.assert_array_equal(simulator._array_psd_on_grid()[:5], [4.0, 4.0, 4.0, 4.0, 5.0])
+
+
 def test_what_cannot_be_filled_is_refused():
     """A wrong type, a PSD without a level at the cutoff, and simulators without the setting."""
     with pytest.raises(TypeError, match="fill_below_cutoff must be true or false"):
