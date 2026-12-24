@@ -200,7 +200,8 @@ class ColoredNoiseSimulator(ConfigurableNoiseSimulator):
                 empty, and the faint low-frequency tail of a signal or glitch added to the noise
                 stands out in it. The noise then also keeps its level up to the Nyquist frequency when
                 the band reaches it, instead of being tapered over the last hertz. A ``psd_array`` has
-                no values between its bins, so its level is that of the first bin at or above the cutoff.
+                no values between its bins, so its level is that of the first bin at or above the cutoff,
+                or of the last bin when there is none.
 
         Raises:
             TypeError: If ``fill_below_cutoff`` is not a boolean, or the covariance tolerance is not a real number.
@@ -463,8 +464,10 @@ class ColoredNoiseSimulator(ConfigurableNoiseSimulator):
         psd[~self._frequency_mask] = 0.0
         if self.fill_below_cutoff:
             first = int(np.searchsorted(self._frequency_grid, self.low_frequency_cutoff))
-            self._check_filled(psd[first])
-            psd[:first] = psd[first]
+            # From the array itself: that bin may lie above the band, or beyond the last bin of an odd window.
+            level = self.psd_array[min(first, self.psd_array.size - 1)]
+            self._check_filled(level)
+            psd[:first] = level
         return np.clip(psd, a_min=0.0, a_max=None)
 
     def _validate_array_frequency_axis(self) -> None:

@@ -176,20 +176,30 @@ def test_a_noise_configuration_takes_the_setting_and_its_metadata_says_so():
     np.testing.assert_array_equal(built.generate(64.0, _RATE, ["A"])["A"], _noise(64.0))
 
 
-def test_an_array_fills_from_its_first_bin_at_or_above_the_cutoff():
+@pytest.mark.parametrize(
+    ("samples", "low", "high", "expected"),
+    [
+        (16, 2.5, None, [4, 4, 4, 4, 5, 6, 7, 8, 9]),
+        (16, 3.0, None, [4, 4, 4, 4, 5, 6, 7, 8, 9]),
+        (16, 2.5, 2.6, [4, 4, 4, 0, 0, 0, 0, 0, 0]),  # the bin that gives the level lies above the band
+        (17, 7.8, None, [9] * 9),  # no bin at or above the cutoff: the last one is at 7.53 Hz
+    ],
+)
+def test_an_array_fills_from_its_first_bin_at_or_above_the_cutoff(samples, low, high, expected):
     """An array may be zero below the cutoff, so nothing is interpolated across it."""
-    frequencies = np.arange(9.0)
-    psd = np.where(frequencies >= 3, frequencies + 1, 0.0)
+    frequencies = np.fft.rfftfreq(samples, 1 / 16.0)
+    psd = np.where(np.arange(9) >= 3, np.arange(9) + 1.0, 0.0)
     simulator = ColoredNoiseSimulator(
         psd_array=psd,
         frequencies=frequencies,
         detectors=["A"],
         sampling_frequency=16.0,
-        window_duration=1.0,
-        low_frequency_cutoff=2.5,
+        window_duration=samples / 16.0,
+        low_frequency_cutoff=low,
+        high_frequency_cutoff=high,
         fill_below_cutoff=True,
     )
-    np.testing.assert_array_equal(simulator._array_psd_on_grid()[:5], [4.0, 4.0, 4.0, 4.0, 5.0])
+    np.testing.assert_array_equal(simulator._array_psd_on_grid(), expected)
 
 
 def test_what_cannot_be_filled_is_refused():

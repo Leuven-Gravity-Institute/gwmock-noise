@@ -840,11 +840,12 @@ otherwise smooth the first hertz above the cutoff and the last hertz below the
 Nyquist frequency, where the noise would be thin again. The setting changes the
 realization a seed gives, and it is off by default. The PSD must be positive at
 the cutoff. A PSD given as `psd_array` has no values between its bins, so the
-level is that of its first bin at or above the cutoff. A band left empty above
-`high_frequency_cutoff` is not filled, and the taper below that cutoff stays:
-for data that hides injections leave that cutoff out, and use a PSD that reaches
-the Nyquist frequency. The correlated and Schumann simulators do not take the
-setting.
+level is that of its first bin at or above the cutoff, or of its last bin when
+there is none; such a PSD is never tapered. A band left empty above
+`high_frequency_cutoff` is not filled, and the taper of a tabulated PSD below
+that cutoff stays: for data that hides injections leave that cutoff out, and use
+a PSD that reaches the Nyquist frequency. The correlated and Schumann simulators
+do not take the setting.
 
 ## Choosing the window from a covariance tolerance
 
