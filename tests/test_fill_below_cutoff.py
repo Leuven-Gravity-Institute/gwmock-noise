@@ -184,5 +184,6 @@ def test_what_cannot_be_filled_is_refused():
         _simulator(low_frequency_cutoff=0.5)  # the table starts at 1 Hz
     with pytest.raises(ValueError, match="cannot be combined with fill_below_cutoff"):
         ColoredNoiseSimulator(psd_file=_PSD, covariance_tolerance=0.1, fill_below_cutoff=True)
+    setting = {"fill_below_cutoff": True}
     with pytest.raises(TypeError, match="fill_below_cutoff"):
-        CorrelatedNoiseSimulator(psd_files={"A": _PSD}, csd_files={}, detectors=["A"], fill_below_cutoff=True)
+        CorrelatedNoiseSimulator(psd_files={"A": _PSD}, csd_files={}, detectors=["A"], **setting)
