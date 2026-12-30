@@ -64,8 +64,30 @@ submitting a pull request—this guide will help you get started.
     leave the check to CI.
 
     Every file must pass pyright's default mode. The files listed under `strict` in `[tool.pyright]`
-    (`pyproject.toml`) must also pass its strict mode. Add new files to that list where they can pass
-    it; taking a file off the list has to be declared (see `suiteguard (spec)` below).
+    (`pyproject.toml`) must also pass its strict mode. A new file that can pass it belongs on that
+    list. Any change to the list has to be declared (see `suiteguard (spec)` below), so add the file in
+    a pull request of its own after the one that brings the code.
+
+    The parts of the package are in layers, and each imports only from the layers below its own: the
+    command line and the shared conformance tests at the top, the simulators in the middle, the
+    logging, the duty cycle and the version at the bottom. A commit hook checks this with
+    [import-linter](https://import-linter.readthedocs.io/), and pre-commit.ci runs it for every pull
+    request:
+
+    ```shell
+    uv run prek run import-linter --all-files
+    ```
+
+    The layers, and the five imports that are exceptions, are listed in `[tool.importlinter]`
+    (`pyproject.toml`). Move code that two layers need to the lower one rather than adding an
+    exception. A change to the list has to be declared (see `suiteguard (spec)` below), so it comes in
+    a pull request of its own, before the code that needs it. For a new part of the package, add its
+    name in parentheses, such as `(new_part)`, to the lowest layer that is above all it will import
+    from: the parentheses let the check pass while the part does not exist yet.
+
+    The check reads import statements, so it does not see a function that a configuration names as
+    text, and it leaves out imports under `if TYPE_CHECKING:`. It skips a folder without an
+    `__init__.py` and compiled modules; `tests/test_source_tree.py` fails on them.
 
 5. Create a New Branch
 
@@ -133,8 +155,9 @@ submitting a pull request—this guide will help you get started.
     cannot see.
 
     The assertions that other packages share (`src/gwmock_noise/testing/`) are among the `checkers`
-    too. They are code as well, so a pull request that changes a file there is refused even with an
-    entry, whether the change weakens an assertion or not. To make such a change, first take the
+    too. They are code as well, so a pull request that changes the code or a docstring of a file there is
+    refused even with an entry, whether the change weakens an assertion or not. Only comments can be
+    edited freely. To make such a change, first take the
     directory off `checkers` in a pull request of its own that declares it, and put it back
     afterwards. A new file there is not reported.
 

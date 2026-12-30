@@ -22,6 +22,7 @@ commit is blocked until you fix the issue.
 | `ruff-check`                               | Python linting and style enforcement                |
 | `ruff-format`                              | Python code formatting                              |
 | `pyright`                                  | Static type checking of the package                 |
+| `import-linter`                            | Layers of the package: which part may import which  |
 | `typos`                                    | Spell checking in source and docs                   |
 | `prettier`                                 | Markdown / YAML / JSON formatting                   |
 | `markdownlint-cli2`                        | Markdown style rules                                |
