@@ -589,8 +589,9 @@ class InjectGlitches:
         """
         self.gps_start = self._epoch
         self._initialize_process(self.seed)
-        if hasattr(self.base, "reset"):
-            self.base.reset()
+        reset_base = getattr(self.base, "reset", None)
+        if reset_base is not None:
+            reset_base()
 
     @staticmethod
     def _copy_checked_base_strain(
@@ -989,10 +990,10 @@ def apply_segment_gps_start(simulator: Any, gps_start: float) -> None:
     hands the epoch over and lets them place both the workers they already hold and any
     they build later in the same segment.
     """
-    if isinstance(simulator, InjectGlitches):
-        simulator.gps_start = float(gps_start)
     if hasattr(type(simulator), "segment_gps_start"):
         simulator.segment_gps_start = float(gps_start)
+    if isinstance(simulator, InjectGlitches):
+        simulator.gps_start = float(gps_start)
     base = getattr(simulator, "base", None)
     if base is not None and base is not simulator:
         apply_segment_gps_start(base, gps_start)

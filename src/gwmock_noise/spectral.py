@@ -301,7 +301,7 @@ def _real_only_masked_coefficient_indices(
     """Map masked DC/Nyquist grid bins to coefficient rows."""
     masked_grid_indices = np.flatnonzero(frequency_mask)
     coefficient_index_by_grid = {
-        grid_index: coefficient_index for coefficient_index, grid_index in enumerate(masked_grid_indices)
+        int(grid_index): coefficient_index for coefficient_index, grid_index in enumerate(masked_grid_indices)
     }
     return tuple(
         coefficient_index_by_grid[grid_index]
@@ -322,11 +322,11 @@ def sample_complex_frequency_coefficients(
     white_noise = (
         rng.standard_normal((n_frequencies, n_detectors)) + 1j * rng.standard_normal((n_frequencies, n_detectors))
     ) / np.sqrt(2.0)
-    if real_only_indices:
-        real_only = np.asarray(real_only_indices, dtype=int)
+    real_only = np.asarray(real_only_indices or (), dtype=int)
+    if real_only.size:
         white_noise[real_only] = rng.standard_normal((real_only.size, n_detectors))
     coefficients = np.einsum("fij,fj->fi", factors, white_noise)
-    if real_only_indices:
+    if real_only.size:
         coefficients[real_only] = coefficients[real_only].real
     return coefficients
 

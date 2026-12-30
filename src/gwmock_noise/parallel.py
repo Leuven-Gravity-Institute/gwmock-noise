@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 import pickle  # nosec: B403
 from collections.abc import Callable, Iterator
-from concurrent.futures import Executor, ProcessPoolExecutor, ThreadPoolExecutor
+from concurrent.futures import ProcessPoolExecutor, ThreadPoolExecutor
 from typing import Any, Literal
 
 import numpy as np
@@ -89,7 +89,7 @@ class ParallelAdapter:
 
         self.base_factory = base_factory
         self.max_workers = max_workers
-        self.backend = backend
+        self.backend: ExecutorBackend = backend
 
         self.duration = 4.0
         self.sampling_frequency = 4096.0
@@ -192,7 +192,7 @@ class ParallelAdapter:
             assignments[index % n_workers].append(detector)
         return [assignment for assignment in assignments if assignment]
 
-    def _executor_type(self, backend: ExecutorBackend) -> type[Executor]:
+    def _executor_type(self, backend: ExecutorBackend) -> type[ProcessPoolExecutor | ThreadPoolExecutor]:
         """Map backend labels to executor classes."""
         if backend == "process":
             return ProcessPoolExecutor
@@ -219,7 +219,7 @@ class ParallelAdapter:
     def _run_assignments_persistent(
         self,
         *,
-        executor_type: type[Executor] | None,
+        executor_type: type[ProcessPoolExecutor | ThreadPoolExecutor] | None,
         duration: float,
         sampling_frequency: float,
         seeds: dict[str, int | None],
@@ -250,7 +250,7 @@ class ParallelAdapter:
     def _run_assignments(
         self,
         *,
-        executor_type: type[Executor] | None,
+        executor_type: type[ProcessPoolExecutor | ThreadPoolExecutor] | None,
         duration: float,
         sampling_frequency: float,
         seeds: dict[str, int | None],
@@ -316,7 +316,9 @@ class ParallelAdapter:
             resolved_backend = "thread"
             self._resolved_backend = "thread"
 
-        executor_type: type[Executor] | None = None if resolved_workers == 1 else self._executor_type(resolved_backend)
+        executor_type: type[ProcessPoolExecutor | ThreadPoolExecutor] | None = (
+            None if resolved_workers == 1 else self._executor_type(resolved_backend)
+        )
         results = self._run_assignments_persistent(
             executor_type=executor_type,
             duration=duration,

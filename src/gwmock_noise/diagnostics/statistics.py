@@ -232,5 +232,5 @@ def _validate_alpha(alpha: float) -> None:
 
 test_gaussianity = _test_gaussianity_impl
 test_stationarity = _test_stationarity_impl
-test_gaussianity.__test__ = False
-test_stationarity.__test__ = False
+vars(test_gaussianity)["__test__"] = False
+vars(test_stationarity)["__test__"] = False

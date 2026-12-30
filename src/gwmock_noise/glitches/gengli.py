@@ -5,7 +5,7 @@ from __future__ import annotations
 import importlib
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any, cast
 
 import numpy as np
 from gwmock_data import hdf5
@@ -119,7 +119,7 @@ class GengliBlipGlitch(GlitchModel):
     low_frequency_cutoff: float = 2.0
     high_frequency_cutoff: float | None = None
     snr: float | SNRDistribution | dict[str, Any] | None = None
-    kind: Literal["gengli_blip"] = field(init=False, default="gengli_blip")
+    kind: str = field(init=False, default="gengli_blip")
     _population_snrs: np.ndarray | None = field(init=False, default=None, repr=False)
     _psd_frequencies: np.ndarray = field(init=False, repr=False)
     _psd_values: np.ndarray = field(init=False, repr=False)
@@ -189,7 +189,8 @@ class GengliBlipGlitch(GlitchModel):
             return float(self._population_snrs[index])
         if isinstance(self.snr, dict):
             return draw_target_snr(self.snr[GENGLI_GLITCH_CLASS], rng)
-        return draw_target_snr(self.snr, rng)
+        # Without a population file, __post_init__ required an SNR and normalized it.
+        return draw_target_snr(cast("float | SNRDistribution", self.snr), rng)
 
     def _color_glitch(self, white_glitch: np.ndarray, *, sampling_frequency: float) -> ColoredWaveform:
         """Color a whitened gengli waveform using the configured PSD."""

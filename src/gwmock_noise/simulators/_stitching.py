@@ -197,7 +197,7 @@ class OverlapAddStitcher:
         generators. Trying the same call again then continues the stream as if nothing had failed.
         """
         rngs = self._rngs
-        rng_states = self._rng_states()
+        rng_states = [(rng, rng.bit_generator.state) for rng in (rngs or {}).values()]
         previous_strain = dict(self.previous_strain)
         remainder = self._remainder
         chunk_counter = self.chunk_counter
@@ -208,8 +208,8 @@ class OverlapAddStitcher:
         except BaseException:
             # The generators bound at the start, should the block have bound others.
             self._rngs = rngs
-            for detector, rng_state in rng_states.items():
-                rngs[detector].bit_generator.state = rng_state
+            for rng, rng_state in rng_states:
+                rng.bit_generator.state = rng_state
             self.previous_strain.clear()
             self.previous_strain.update(previous_strain)
             self._remainder = remainder

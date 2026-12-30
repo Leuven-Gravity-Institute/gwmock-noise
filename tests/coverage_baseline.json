@@ -69,11 +69,11 @@
     },
     "src/gwmock_noise/diagnostics/crossfade_covariance.py": {
         "branches": 95.23,
-        "lines": 98.97
+        "lines": 99.0
     },
     "src/gwmock_noise/diagnostics/psd.py": {
         "branches": 37.5,
-        "lines": 63.33
+        "lines": 63.93
     },
     "src/gwmock_noise/diagnostics/statistics.py": {
         "branches": 68.75,
@@ -113,7 +113,7 @@
     },
     "src/gwmock_noise/glitches/deepextractor.py": {
         "branches": 84.28,
-        "lines": 93.56
+        "lines": 93.62
     },
     "src/gwmock_noise/glitches/gengli.py": {
         "branches": 67.3,
@@ -237,7 +237,7 @@
     },
     "src/gwmock_noise/simulators/glitches.py": {
         "branches": 94.87,
-        "lines": 97.83
+        "lines": 97.84
     },
     "src/gwmock_noise/simulators/joint_dummy.py": {
         "branches": 75.0,
@@ -260,7 +260,7 @@
         "lines": 97.42
     },
     "src/gwmock_noise/simulators/overlap_save.py": {
-        "branches": 98.78,
+        "branches": 98.8,
         "lines": 100.0
     },
     "src/gwmock_noise/simulators/protocol.py": {
@@ -281,7 +281,7 @@
     },
     "src/gwmock_noise/simulators/spectral_lines.py": {
         "branches": 100.0,
-        "lines": 93.93
+        "lines": 93.98
     },
     "src/gwmock_noise/simulators/streaming.py": {
         "branches": 91.17,

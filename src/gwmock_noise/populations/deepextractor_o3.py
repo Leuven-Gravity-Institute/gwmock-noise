@@ -25,7 +25,7 @@ from __future__ import annotations
 from typing import TYPE_CHECKING
 
 from gwmock_noise.glitches.deepextractor import DeepExtractorGlitch
-from gwmock_noise.glitches.models import LogNormalAmplitudeDistribution
+from gwmock_noise.glitches.models import LogNormalAmplitudeDistribution, _normalize_detector_selector
 from gwmock_noise.glitches.snr import PowerLawSNRDistribution
 from gwmock_noise.populations.population import GlitchClass, GlitchPopulation
 
@@ -166,7 +166,7 @@ def deepextractor_o3_population(
             glitch_classes=[name],
             low_frequency_cutoff=low_frequency_cutoff,
             revision=revision,
-            detectors=detectors,
+            detectors=_normalize_detector_selector(detectors),
         )
         classes.append(
             GlitchClass(

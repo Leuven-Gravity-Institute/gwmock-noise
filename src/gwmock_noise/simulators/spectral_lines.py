@@ -101,10 +101,10 @@ class SpectralLineSimulator(ConfigurableNoiseSimulator):
             if minimum_frequency < 0.0 or maximum_frequency > nyquist:
                 raise ValueError("spectral line frequencies must remain within [0, Nyquist] over the segment.")
 
-    def _initialize_phases(self) -> None:
+    def _initialize_phases(self) -> np.ndarray:
         """Resolve fixed and random initial phases."""
         rng = np.random.default_rng(self.seed)
-        self._initial_phases = np.array(
+        return np.array(
             [float(rng.uniform(0.0, TWO_PI)) if line.phase is None else float(line.phase) for line in self.lines],
             dtype=float,
         )
@@ -125,7 +125,7 @@ class SpectralLineSimulator(ConfigurableNoiseSimulator):
         )
 
         if self._initial_phases is None:
-            self._initialize_phases()
+            self._initial_phases = self._initialize_phases()
 
         strain = np.zeros(n_samples, dtype=float)
         amplitude_scale = np.sqrt(sampling_frequency / 2.0)
@@ -224,8 +224,9 @@ class AddLines:
     def reset(self) -> None:
         """Reset the additive line state and any resettable base state."""
         self._line_simulator.reset()
-        if hasattr(self.base, "reset"):
-            self.base.reset()
+        reset_base = getattr(self.base, "reset", None)
+        if reset_base is not None:
+            reset_base()
 
     def generate(
         self,

@@ -106,13 +106,13 @@ def load_spectral_series(  # noqa: PLR0912
             raise ValueError(f"Unsupported remote {kind} file format: {suffix}. Use .txt or .csv for URL sources.")
         data = np.load(source)
     elif suffix == ".txt":
-        if is_remote:
+        if isinstance(source, str):
             with urlopen(source, timeout=timeout) as response:  # noqa: S310
                 data = np.loadtxt(response, dtype=np.complex128 if complex_values else float)
         else:
             data = np.loadtxt(source, dtype=np.complex128 if complex_values else float)
     elif suffix == ".csv":
-        if is_remote:
+        if isinstance(source, str):
             with urlopen(source, timeout=timeout) as response:  # noqa: S310
                 data = np.loadtxt(response, delimiter=",", dtype=np.complex128 if complex_values else float)
         else:
@@ -124,10 +124,10 @@ def load_spectral_series(  # noqa: PLR0912
         raise ValueError(f"{kind} file must have shape (N, 2).")
 
     raw_frequencies = np.asarray(data[:, 0])
-    if np.iscomplexobj(raw_frequencies) and not np.allclose(raw_frequencies.imag, 0.0):
+    if np.iscomplexobj(raw_frequencies) and not np.allclose(np.imag(raw_frequencies), 0.0):
         raise ValueError(f"{kind} frequency column must be real.")
 
-    frequencies = np.asarray(raw_frequencies.real, dtype=float)
+    frequencies = np.asarray(np.real(raw_frequencies), dtype=float)
     values = np.asarray(data[:, 1], dtype=np.complex128 if complex_values else float)
     order = np.argsort(frequencies)
     return frequencies[order], values[order]

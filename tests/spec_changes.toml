@@ -9,3 +9,7 @@
 # [[change]]
 # item = "assert-removed: tests/test_spectral.py::test_name"
 # reason = "Why the assertion no longer holds, and which test pins the new rule."
+
+[[change]]
+item = "suppression-added: src/gwmock_noise/glitches/deepextractor.py"
+reason = "The rate may be given per glitch class and is a number once the model is built; a dataclass field has one type for both."

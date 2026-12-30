@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import logging
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -66,7 +66,7 @@ class CorrelatedNoiseSimulator(ConfigurableNoiseSimulator):
         self,
         *,
         psd_files: dict[str, str | Path],
-        csd_files: dict[tuple[str, str], str | Path] | None = None,
+        csd_files: Mapping[tuple[str, str], str | Path] | None = None,
         detectors: list[str] | None = None,
         sampling_frequency: float = 4096.0,
         duration: float = 4.0,
@@ -154,7 +154,7 @@ class CorrelatedNoiseSimulator(ConfigurableNoiseSimulator):
 
     def _normalize_csd_files(
         self,
-        csd_files: dict[tuple[str, str], str | Path],
+        csd_files: Mapping[tuple[str, str], str | Path],
     ) -> dict[tuple[str, str], Path]:
         """Validate and normalize pairwise CSD inputs."""
         detector_set = set(self.detectors)

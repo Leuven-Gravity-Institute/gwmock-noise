@@ -299,7 +299,7 @@ def rational_response_on_grid(numerator: np.ndarray, denominator: np.ndarray, gr
     while True:
         impulse = np.zeros(blocks * grid_size, dtype=float)
         impulse[0] = 1.0
-        response = lfilter(numerator, denominator, impulse)
+        response = np.asarray(lfilter(numerator, denominator, impulse))
         tail = float(np.sum(response[-grid_size:] ** 2))
         # One block always has all its energy in its last block, so the loop runs at least twice.
         if (blocks > 1 and tail <= RESPONSE_DECAY_TOLERANCE * float(np.sum(response**2))) or (

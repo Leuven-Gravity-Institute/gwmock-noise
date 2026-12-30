@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from importlib import import_module
 from pathlib import Path
+from typing import Any, cast
 
 import numpy as np
 from scipy.signal import welch
@@ -46,7 +47,7 @@ def estimate_psd(
         window="hann",
         nperseg=nperseg,
         noverlap=noverlap,
-        detrend=False,
+        detrend=cast("Any", False),  # A documented value; SciPy has no annotation, and its default is a string.
         return_onesided=True,
         scaling="density",
     )

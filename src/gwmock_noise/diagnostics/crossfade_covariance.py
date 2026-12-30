@@ -51,6 +51,7 @@ import tempfile
 from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
+from typing import TypedDict
 
 import numpy as np
 from scipy.signal import fftconvolve
@@ -333,7 +334,16 @@ def _check_sampling_frequency(sampling_frequency: float) -> None:
         raise ValueError(f"sampling_frequency must be positive and finite, got {sampling_frequency!r}.")
 
 
-def simulator_settings(sampling_frequency: float, window_duration: float) -> dict[str, float]:
+class SimulatorSettings(TypedDict):
+    """The simulator settings an error is evaluated for."""
+
+    sampling_frequency: float
+    low_frequency_cutoff: float
+    high_frequency_cutoff: float
+    window_duration: float
+
+
+def simulator_settings(sampling_frequency: float, window_duration: float) -> SimulatorSettings:
     """Return the :class:`~gwmock_noise.simulators.ColoredNoiseSimulator` settings an error is evaluated for.
 
     With :func:`crossfade_target` written to a file and passed as ``psd_file``, these

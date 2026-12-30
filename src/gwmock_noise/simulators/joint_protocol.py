@@ -138,6 +138,7 @@ class JointStrainWitnessSimulator(Protocol):
         seed: int | None = None,
     ) -> JointRealization:
         """Generate one simultaneous strain+witness realization."""
+        ...
 
     def generate_joint_stream(
         self,
@@ -155,13 +156,16 @@ class JointStrainWitnessSimulator(Protocol):
         same contract ``NoiseSimulator.generate_stream`` makes for
         strain-only output.
         """
+        ...
 
     def covariance(self) -> JointCovariance:
         """Return the joint one-sided cross-spectral density over all channels."""
+        ...
 
     @property
     def metadata(self) -> dict[str, Any]:
         """Return simulator metadata (same role as ``NoiseSimulator.metadata``)."""
+        ...
 
 
 __all__ = [
