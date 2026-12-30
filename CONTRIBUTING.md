@@ -51,6 +51,22 @@ submitting a pull request—this guide will help you get started.
 
     This ensures checks like code formatting, linting, and basic hygiene run automatically when you commit.
 
+    Types are checked with [pyright](https://microsoft.github.io/pyright/), in CI for every pull
+    request and by a commit hook:
+
+    ```shell
+    uv run --isolated --frozen --python 3.13 --extra frame --extra gwosc --extra hdf5 pyright
+    ```
+
+    The command gives the check an environment of its own with Python 3.13, whichever Python you use:
+    h5py has no wheel for Python 3.15 yet, and the check fails where h5py, GWpy or LALSuite is missing.
+    LALSuite has no wheels for Windows, so there skip the hook with `SKIP=pyright git commit ...` and
+    leave the check to CI.
+
+    Every file must pass pyright's default mode. The files listed under `strict` in `[tool.pyright]`
+    (`pyproject.toml`) must also pass its strict mode. Add new files to that list where they can pass
+    it; taking a file off the list has to be declared (see `suiteguard (spec)` below).
+
 5. Create a New Branch
 
     Give it a meaningful name like fix-typo-in-docs or feature-add-summary-option.
@@ -115,6 +131,11 @@ submitting a pull request—this guide will help you get started.
     The reference of the [spec check](https://isaac-cf-wong.com/suiteguard/api/spec_check/) describes
     every kind of item, how changed calls and their tolerances are compared, and what the check
     cannot see.
+
+    The assertions that other packages share (`src/gwmock_noise/testing/`) are compared as well. They
+    are code too, so a pull request that weakens one is refused even with an entry. If it has to be
+    done, take the directory off `tests` in `[tool.suiteguard.spec]` first, in a pull request of its
+    own that declares it, and put it back afterwards.
 
     Marking an existing test `integration` or `pipelines` takes it out of the default run, so it has
     to be declared too. The checks do not run the tests with those marks.

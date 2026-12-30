@@ -46,6 +46,7 @@ dev = [
   "pytest>=9.2.0",
   "pytest-github-actions-annotate-failures>=0.4.3",
   "mutmut>=3.10.0",
+  "pyright==1.1.414",
   # For the HDF5 tests. h5py publishes no wheel for Python 3.15 yet, where those tests skip.
   "h5py>=3.16.0; python_version < '3.15'",
 ]
@@ -122,15 +123,20 @@ include_namespace_packages = true
 # or an assertion, adds a skip, loosens a tolerance, relaxes a checker setting, ...) must declare it
 # in the record and must not change code under these source directories, except as `with-code` says.
 src = ["src"]
-tests = ["tests"]
+# The second directory holds the assertions that other packages share (joint_conformance.py). It is code as well, so
+# a removed assertion there is refused even if declared: CONTRIBUTING.md says how to make such a change.
+tests = ["tests", "src/gwmock_noise/testing"]
 record = "tests/spec_changes.toml"
-settings = ["tool.pytest", "tool.coverage", "tool.ruff"]
+settings = ["tool.pytest", "tool.coverage", "tool.ruff", "tool.pyright", "tool.mutmut"]
 # The first three are the defaults of suiteguard; then the settings of the other linters.
+# Only a change to an existing file is reported: a new .prettierignore has to be noticed in review.
 files = [
   ".pre-commit-config.yaml",
   ".github/workflows/*.yml",
   ".github/workflows/*.yaml",
   ".markdownlint.yaml",
+  ".prettierrc.yaml",
+  ".prettierignore",
   ".typos.toml",
 ]
 # Test files that the default run leaves out as a whole (marked integration or pipelines). Neither base-tests nor
@@ -175,6 +181,57 @@ markers = [
   # Needs the analysis pipelines (PyCBC, gwpy), which are not in `dev`. Excluded from the default run
   # above; the `pipelines` CI job installs them and runs these.
   "pipelines: checks the state vector against the analysis pipelines that read it",
+]
+
+[tool.pyright]
+# Needs the dev group and the extras frame, gwosc and hdf5: an import of a missing package is an error, and its types
+# are unknown. The other extras (gengli takes 6 GB) do not change the result.
+include = ["src/gwmock_noise"]
+pythonVersion = "3.13" # the oldest supported Python
+# Every file passes the default mode. These pass strict mode too; add new files here where they can pass it.
+strict = [
+  "src/gwmock_noise/__init__.py",
+  "src/gwmock_noise/__main__.py",
+  "src/gwmock_noise/_spectral.py",
+  "src/gwmock_noise/cli/__init__.py",
+  "src/gwmock_noise/cli/build_blip_glitch_table.py",
+  "src/gwmock_noise/cli/main.py",
+  "src/gwmock_noise/cli/simulate.py",
+  "src/gwmock_noise/config/__init__.py",
+  "src/gwmock_noise/config/loader.py",
+  "src/gwmock_noise/data/__init__.py",
+  "src/gwmock_noise/data/covariance_tolerance/__init__.py",
+  "src/gwmock_noise/data/glitch_population/__init__.py",
+  "src/gwmock_noise/data/psd/__init__.py",
+  "src/gwmock_noise/duty_cycle/__init__.py",
+  "src/gwmock_noise/duty_cycle/model.py",
+  "src/gwmock_noise/gaussian/__init__.py",
+  "src/gwmock_noise/gaussian/psd.py",
+  "src/gwmock_noise/glitches/__init__.py",
+  "src/gwmock_noise/gwosc/__init__.py",
+  "src/gwmock_noise/gwosc/filters.py",
+  "src/gwmock_noise/gwosc/models.py",
+  "src/gwmock_noise/naming.py",
+  "src/gwmock_noise/output/__init__.py",
+  "src/gwmock_noise/populations/__init__.py",
+  "src/gwmock_noise/populations/et_o3_anchored.py",
+  "src/gwmock_noise/populations/registry.py",
+  "src/gwmock_noise/simulators/__init__.py",
+  "src/gwmock_noise/simulators/base.py",
+  "src/gwmock_noise/simulators/composite.py",
+  "src/gwmock_noise/simulators/joint_dummy.py",
+  "src/gwmock_noise/simulators/joint_protocol.py",
+  "src/gwmock_noise/simulators/joint_registry.py",
+  "src/gwmock_noise/simulators/protocol.py",
+  "src/gwmock_noise/simulators/real_noise.py",
+  "src/gwmock_noise/simulators/registry.py",
+  "src/gwmock_noise/simulators/spectral_lines.py",
+  "src/gwmock_noise/simulators/white.py",
+  "src/gwmock_noise/spectral.py",
+  "src/gwmock_noise/testing/__init__.py",
+  "src/gwmock_noise/utils/__init__.py",
+  "src/gwmock_noise/utils/log.py",
+  "src/gwmock_noise/version.py",
 ]
 
 [tool.ruff]
