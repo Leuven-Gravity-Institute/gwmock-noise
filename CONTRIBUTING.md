@@ -86,7 +86,7 @@ submitting a pull request—this guide will help you get started.
     from: the parentheses let the check pass while the part does not exist yet.
 
     Inside the package, import from the module that defines a name, not from the package itself:
-    `from gwmock_noise import X` can reach every layer, so the check refuses it.
+    `from gwmock_noise import X` counts as an import of every part that the package exports from.
 
     The check reads import statements, so it does not see code that is found by its name at run time (a
     function that a configuration names, or a module given to `importlib.import_module`). It skips a
