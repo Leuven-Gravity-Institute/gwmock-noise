@@ -244,11 +244,9 @@ strict = [
 
 [tool.importlinter]
 # Which part of the package may import which. A commit hook checks it, and pre-commit.ci runs that hook on
-# every pull request. An import under `if TYPE_CHECKING:` does not count: it has no effect when the code runs, and
-# gwmock_noise/__init__.py names every part that way. Code that is found by its name when the code runs is not seen: a
-# function that a configuration names, or a module given to importlib.import_module.
+# every pull request. An import under `if TYPE_CHECKING:` counts too. Code that is found by its name when the code runs
+# is not seen: a function that a configuration names, or a module given to importlib.import_module.
 root_package = "gwmock_noise"
-exclude_type_checking_imports = true
 
 [[tool.importlinter.contracts]]
 id = "layers"
@@ -279,6 +277,9 @@ ignored_imports = [
   "gwmock_noise.glitches.models -> gwmock_noise.populations.registry",
   # The writer gives the start of each segment to the glitch injectors of the simulator that it writes.
   "gwmock_noise.output.frame -> gwmock_noise.simulators.glitches",
+  # The type annotations of the writers name the interface of a simulator.
+  "gwmock_noise.output.frame -> gwmock_noise.simulators.protocol",
+  "gwmock_noise.output.gwpy -> gwmock_noise.simulators.protocol",
   # The tool that builds the table of covariance errors, kept next to the table.
   "gwmock_noise.data.covariance_tolerance._merge -> gwmock_noise.diagnostics.crossfade_covariance",
   "gwmock_noise.data.covariance_tolerance._merge -> gwmock_noise.simulators._covariance_tolerance",
