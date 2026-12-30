@@ -90,6 +90,10 @@ _BAD_NAMES = [
     ),
 ]
 
+#: The names of the cases. ``ids=str`` would put the set of layers in them, whose order changes from run to run,
+#: and suiteguard compares two runs by the names of their tests.
+_LABELS = [label for label, *_ in _BAD_NAMES]
+
 
 def _settings(directory: Path, overrides: dict[str, object], artifact_format: str = "hdf5") -> dict[str, object]:
     settings: dict[str, object] = {
@@ -104,7 +108,7 @@ def _settings(directory: Path, overrides: dict[str, object], artifact_format: st
     return settings
 
 
-@pytest.mark.parametrize(("label", "detectors", "overrides", "expected", "layers"), _BAD_NAMES, ids=str)
+@pytest.mark.parametrize(("label", "detectors", "overrides", "expected", "layers"), _BAD_NAMES, ids=_LABELS)
 def test_the_config_refuses_it(
     label: str, detectors: list[str], overrides: dict[str, object], expected: str, layers: set[str]
 ) -> None:
@@ -124,7 +128,7 @@ def test_the_config_refuses_it(
 
 
 @pytest.mark.parametrize("artifact_format", ["npy", "gwf", "hdf5"])
-@pytest.mark.parametrize(("label", "detectors", "overrides", "expected", "layers"), _BAD_NAMES, ids=str)
+@pytest.mark.parametrize(("label", "detectors", "overrides", "expected", "layers"), _BAD_NAMES, ids=_LABELS)
 def test_the_simulator_refuses_it_when_validation_was_skipped(  # noqa: PLR0913, PLR0917
     tmp_path: Path,
     label: str,
