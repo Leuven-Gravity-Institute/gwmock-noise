@@ -85,8 +85,12 @@ submitting a pull request—this guide will help you get started.
     name in parentheses, such as `(new_part)`, to the lowest layer that is above all it will import
     from: the parentheses let the check pass while the part does not exist yet.
 
-    The check reads import statements, so it does not see a function that a configuration names as
-    text, and it leaves out imports under `if TYPE_CHECKING:`. It skips a folder without an
+    Inside the package, import from the module that defines a name, not from the package itself:
+    `from gwmock_noise import X` can reach every layer, so the check refuses it.
+
+    The check reads import statements, so it does not see code that is found by its name at run time (a
+    function that a configuration names, or a module given to `importlib.import_module`), and it leaves
+    out imports under `if TYPE_CHECKING:`. It skips a folder without an
     `__init__.py` and compiled modules; `tests/test_source_tree.py` fails on them.
 
 5. Create a New Branch

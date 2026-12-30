@@ -245,7 +245,8 @@ strict = [
 [tool.importlinter]
 # Which part of the package may import which. A commit hook checks it, and pre-commit.ci runs that hook on
 # every pull request. An import under `if TYPE_CHECKING:` does not count: it has no effect when the code runs, and
-# gwmock_noise/__init__.py names every part that way. A function that a configuration names as text is not seen.
+# gwmock_noise/__init__.py names every part that way. Code that is found by its name when the code runs is not seen: a
+# function that a configuration names, or a module given to importlib.import_module.
 root_package = "gwmock_noise"
 exclude_type_checking_imports = true
 
@@ -256,6 +257,7 @@ type = "layers"
 containers = ["gwmock_noise"]
 # From the top down. Parts that share a line do not import from each other.
 layers = [
+  "__main__",
   "cli | testing",
   "parallel | populations",
   "diagnostics",
@@ -269,7 +271,6 @@ layers = [
 # Each new part of the package has to be given a layer. import-linter skips a folder without __init__.py
 # and compiled modules; tests/test_source_tree.py fails on them.
 exhaustive = true
-exhaustive_ignores = ["__main__"]
 # These import from a higher layer. The check fails on an entry that is no longer needed.
 ignored_imports = [
   # Two helpers that shape a taper, which could move to _spectral.
@@ -285,6 +286,16 @@ ignored_imports = [
 broken_contract_guidance = """
 Move the code that both parts need down to a layer that both may import from, or let the caller pass the value \
 in. A new part of the package goes into `layers`, in the lowest layer that is above all it imports from."""
+
+[[tool.importlinter.contracts]]
+id = "root"
+name = "No part of gwmock_noise imports from the package itself"
+type = "protected"
+# `from gwmock_noise import X` can reach every part, and the contract above does not see which.
+protected_modules = ["gwmock_noise"]
+as_packages = false
+allowed_importers = []
+broken_contract_guidance = "Import from the module that defines the name."
 
 [tool.ruff]
 line-length = 120 # Matches Black's default
