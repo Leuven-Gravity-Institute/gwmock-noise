@@ -337,6 +337,30 @@ def test_simulator_resume_is_bit_identical() -> None:
         np.testing.assert_array_equal(actual, expected)
 
 
+def test_simulator_without_a_seed_draws_a_new_realization_and_can_resume() -> None:
+    """No seed, the default, gives independent noise per detector and per simulator, and its state can be restored."""
+    detectors = ["H1", "L1"]
+
+    def unseeded() -> OverlapSaveFirSimulator:
+        return OverlapSaveFirSimulator(
+            target_psd=np.ones(257), filter_length=64, detectors=detectors, sampling_frequency=256.0, duration=4.0
+        )
+
+    simulator = unseeded()
+    first = simulator.generate(4.0, 256.0, detectors)
+    other = unseeded().generate(4.0, 256.0, detectors)
+    pairs = [(first["H1"], first["L1"]), (first["H1"], other["H1"]), (first["L1"], other["L1"])]
+    # 1024 independent samples correlate at 1/sqrt(1024) = 0.03; the bound is eight times that.
+    assert max(abs(np.corrcoef(a, b)[0, 1]) for a, b in pairs) < 0.25
+
+    resumed = unseeded()
+    resumed.import_state(simulator.export_state())
+    expected = simulator.generate(4.0, 256.0, detectors)
+    actual = resumed.generate(4.0, 256.0, detectors)
+    for detector in detectors:
+        np.testing.assert_array_equal(actual[detector], expected[detector])
+
+
 def test_simulator_export_state_rejects_mismatched_settings() -> None:
     """A snapshot from a different configuration is refused."""
     target, _ = _band_limited_target()

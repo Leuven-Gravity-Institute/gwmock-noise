@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import time
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from itertools import combinations
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -122,7 +122,7 @@ class CorrelatedARNoiseSimulator(ConfigurableNoiseSimulator):
 
     def _normalize_csd_files(
         self,
-        csd_files: dict[str, str | Path] | dict[tuple[str, str], str | Path],
+        csd_files: Mapping[str, str | Path] | Mapping[tuple[str, str], str | Path],
     ) -> dict[tuple[str, str], Path]:
         """Validate and normalize pairwise CSD inputs."""
         detector_set = set(self.detectors)
@@ -188,8 +188,8 @@ class CorrelatedARNoiseSimulator(ConfigurableNoiseSimulator):
     ) -> np.ndarray:
         """Interpolate a detector-pair CSD onto the fit grid."""
         frequencies, values = load_spectral_series(self._normalized_csd_files[pair], kind="CSD", complex_values=True)
-        real = np.interp(masked_frequencies, frequencies, values.real, left=0.0, right=0.0)
-        imag = np.interp(masked_frequencies, frequencies, values.imag, left=0.0, right=0.0)
+        real = np.interp(masked_frequencies, frequencies, np.real(values), left=0.0, right=0.0)
+        imag = np.interp(masked_frequencies, frequencies, np.imag(values), left=0.0, right=0.0)
         return (real + 1j * imag) * taper
 
     def _fit_model(self) -> None:

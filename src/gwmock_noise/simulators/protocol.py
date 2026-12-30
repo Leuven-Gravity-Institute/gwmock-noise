@@ -25,6 +25,7 @@ class NoiseSimulator(Protocol):
         seed: int | None = None,
     ) -> dict[str, np.ndarray]:
         """Generate per-detector strain arrays."""
+        ...
 
     def generate_stream(
         self,
@@ -34,7 +35,9 @@ class NoiseSimulator(Protocol):
         seed: int | None = None,
     ) -> Iterator[dict[str, np.ndarray]]:
         """Yield per-detector strain chunks lazily."""
+        ...
 
     @property
     def metadata(self) -> dict[str, Any]:
         """Return simulator metadata."""
+        ...

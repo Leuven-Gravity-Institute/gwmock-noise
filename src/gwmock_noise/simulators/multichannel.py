@@ -31,7 +31,7 @@ from __future__ import annotations
 import logging
 import pickle
 import time
-from collections.abc import Iterator
+from collections.abc import Iterator, Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -224,7 +224,7 @@ class MultichannelNoiseSimulator(ConfigurableNoiseSimulator):
 
     def _normalize_csd_files(
         self,
-        csd_files: dict[str, str | Path] | dict[tuple[str, str], str | Path],
+        csd_files: Mapping[str, str | Path] | Mapping[tuple[str, str], str | Path],
     ) -> dict[tuple[str, str], Path]:
         """Validate and normalize pairwise CSD inputs."""
         detector_set = set(self.detectors)
@@ -265,7 +265,7 @@ class MultichannelNoiseSimulator(ConfigurableNoiseSimulator):
         for csd_path in self._normalized_csd_files.values():
             frequencies, _ = load_spectral_series(csd_path, kind="CSD", complex_values=True)
             max_points = max(max_points, frequencies.size)
-        if self._target_matrices_input is not None:
+        if self._target_matrices_input is not None and self._target_frequency_input is not None:
             max_points = max(max_points, self._target_frequency_input.size)
         if max_points < MIN_SPECTRAL_POINTS:
             raise ValueError("Spectral inputs must contain at least two frequency samples.")
@@ -277,8 +277,8 @@ class MultichannelNoiseSimulator(ConfigurableNoiseSimulator):
 
     def _interpolate_complex(self, values: np.ndarray, frequencies: np.ndarray, masked: np.ndarray) -> np.ndarray:
         """Interpolate a complex spectral series onto the masked grid."""
-        real = np.interp(masked, frequencies, values.real, left=0.0, right=0.0)
-        imag = np.interp(masked, frequencies, values.imag, left=0.0, right=0.0)
+        real = np.interp(masked, frequencies, np.real(values), left=0.0, right=0.0)
+        imag = np.interp(masked, frequencies, np.imag(values), left=0.0, right=0.0)
         return real + 1j * imag
 
     def _build_target_matrices(self, frequency_grid: np.ndarray, frequency_mask: np.ndarray) -> np.ndarray:
@@ -289,7 +289,7 @@ class MultichannelNoiseSimulator(ConfigurableNoiseSimulator):
         taper = _tukey_window(masked.size, alpha=_resolve_taper_alpha(masked))
         detector_index = {detector: index for index, detector in enumerate(self.detectors)}
 
-        if self._target_matrices_input is not None:
+        if self._target_matrices_input is not None and self._target_frequency_input is not None:
             for index in range(n_channels):
                 for other in range(n_channels):
                     interpolated = self._interpolate_complex(
@@ -331,7 +331,7 @@ class MultichannelNoiseSimulator(ConfigurableNoiseSimulator):
         for csd_path in self._normalized_csd_files.values():
             frequencies, _ = load_spectral_series(csd_path, kind="CSD", complex_values=True)
             spacing = min(spacing, median_frequency_spacing(frequencies))
-        if self._target_matrices_input is not None:
+        if self._target_matrices_input is not None and self._target_frequency_input is not None:
             spacing = min(spacing, median_frequency_spacing(self._target_frequency_input))
         return spacing
 
@@ -585,7 +585,7 @@ class MultichannelNoiseSimulator(ConfigurableNoiseSimulator):
             raise ValueError("resume metadata sampling frequency does not match this simulator.")
 
         self.seed = resume["seed"]
-        self._initialize_generator(self.seed)
+        self._rng = np.random.default_rng(self.seed)
         if resume["rng_state"] is not None:
             self._rng.bit_generator.state = resume["rng_state"]
         self._state = np.asarray(continuation["recursion_state"], dtype=float).copy()

@@ -6,7 +6,7 @@ import importlib
 import logging
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Literal
+from typing import Any
 
 import numpy as np
 
@@ -146,7 +146,7 @@ class DeepExtractorGlitch(GlitchModel):
     repo_id: str = DEEPEXTRACTOR_REPO_ID
     revision: str | None = None
     local_files_only: bool = False
-    kind: Literal["deepextractor"] = field(init=False, default="deepextractor")
+    kind: str = field(init=False, default="deepextractor")
     _psd_frequencies: np.ndarray = field(init=False, repr=False)
     _psd_values: np.ndarray = field(init=False, repr=False)
     _resolved_revision: str | None = field(init=False, default=None, repr=False)
@@ -210,7 +210,9 @@ class DeepExtractorGlitch(GlitchModel):
             if not np.isfinite(value) or value < 0.0:
                 raise ValueError("rate values must be finite and non-negative.")
         self._class_rates = {name: float(value) for name, value in self.rate.items()}
-        self.rate = float(sum(self._class_rates.values()))
+        # A table of rates is accepted when the model is built, and the attribute is a number from here on.
+        # A dataclass field has one type for both.
+        self.rate = float(sum(self._class_rates.values()))  # pyright: ignore[reportIncompatibleVariableOverride]
 
     def _normalize_snr(self) -> None:
         """Normalize the scalar, per-class, or sampled target-SNR configuration.
@@ -312,18 +314,22 @@ class DeepExtractorGlitch(GlitchModel):
         SHA, or ``None`` when the cache layout does not expose one (e.g. a test
         stub serving files from a flat directory).
         """
+        self._samples_file()
+        return self._resolved_revision
+
+    def _samples_file(self) -> str:
+        """Return the path of the samples file, downloading it and noting its revision the first time."""
         if self._samples_path is None:
             hf_hub = _load_hf_hub()
             self._samples_path = self._download_dataset_file(hf_hub, SAMPLES_FILENAME)
             self._resolved_revision = self._revision_from_cache_path(self._samples_path)
-        return self._resolved_revision
+        return self._samples_path
 
     def _get_dataset(self) -> tuple[Any, dict[str, np.ndarray]]:
         """Download (if needed) and memory-map the reconstruction dataset."""
         if self._samples is None or self._class_indices is None:
             hf_hub = _load_hf_hub()
-            self.resolve()
-            samples_path = self._samples_path
+            samples_path = self._samples_file()
             labels_path = self._download_dataset_file(hf_hub, LABELS_FILENAME)
             label_order_path = self._download_dataset_file(hf_hub, LABEL_ORDER_FILENAME)
 

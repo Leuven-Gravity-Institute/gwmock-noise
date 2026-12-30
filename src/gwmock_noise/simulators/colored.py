@@ -5,7 +5,7 @@ from __future__ import annotations
 import logging
 from collections.abc import Iterator
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 import numpy as np
 
@@ -454,18 +454,19 @@ class ColoredNoiseSimulator(ConfigurableNoiseSimulator):
             ValueError: If the array's length differs from the frequency grid's,
                 or if its declared frequency axis does not match the grid.
         """
-        if self.psd_array.shape != self._frequency_grid.shape:
+        psd_array = cast("np.ndarray", self.psd_array)  # Only called where an array was given.
+        if psd_array.shape != self._frequency_grid.shape:
             raise ValueError(
                 f"psd_array must have one value per frequency grid bin: expected shape "
-                f"{self._frequency_grid.shape}, got {self.psd_array.shape}."
+                f"{self._frequency_grid.shape}, got {psd_array.shape}."
             )
         self._validate_array_frequency_axis()
-        psd = self.psd_array.copy()
+        psd = psd_array.copy()
         psd[~self._frequency_mask] = 0.0
         if self.fill_below_cutoff:
             first = int(np.searchsorted(self._frequency_grid, self.low_frequency_cutoff))
             # From the array itself: that bin may lie above the band, or beyond the last bin of an odd window.
-            level = self.psd_array[min(first, self.psd_array.size - 1)]
+            level = psd_array[min(first, psd_array.size - 1)]
             self._check_filled(level)
             psd[:first] = level
         return np.clip(psd, a_min=0.0, a_max=None)

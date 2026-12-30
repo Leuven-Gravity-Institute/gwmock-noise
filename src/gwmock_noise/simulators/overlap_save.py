@@ -21,7 +21,7 @@ import pickle
 import time
 from collections.abc import Iterator
 from pathlib import Path
-from typing import TYPE_CHECKING, Any
+from typing import TYPE_CHECKING, Any, cast
 
 import numpy as np
 from scipy.fft import next_fast_len
@@ -123,7 +123,7 @@ def minimum_phase_from_magnitude(magnitude: np.ndarray) -> np.ndarray:
     folded[design_size // 2] = cepstrum[design_size // 2]
 
     log_spectrum = np.fft.fft(folded)
-    return np.fft.ifft(np.exp(log_spectrum)).real
+    return np.real(np.fft.ifft(np.exp(log_spectrum)))
 
 
 def design_colouring_filter(
@@ -317,7 +317,9 @@ class OverlapSaveFirSimulator(ConfigurableNoiseSimulator):
         if target_psd is not None:
             self._target_frequencies, self._target_values = self._resolve_array_target(target_psd, target_frequencies)
         else:
-            self._target_frequencies, self._target_values = load_spectral_series(self.psd_file, kind="PSD")
+            # Exactly one of the two targets was given, checked above.
+            psd_reference = cast("str | Path", self.psd_file)
+            self._target_frequencies, self._target_values = load_spectral_series(psd_reference, kind="PSD")
         self._input_spacing = median_frequency_spacing(self._target_frequencies)
 
         self._rngs: dict[str, np.random.Generator] = {}
@@ -455,9 +457,15 @@ class OverlapSaveFirSimulator(ConfigurableNoiseSimulator):
 
     def _initialize_generators(self, seed: int | None) -> None:
         """Initialize one random-number generator per detector."""
+        if seed is None:
+            child_sequences = np.random.SeedSequence().spawn(len(self.detectors))
+        else:
+            child_sequences = [
+                np.random.SeedSequence([seed, _stable_detector_hash(detector)]) for detector in self.detectors
+            ]
         self._rngs = {
-            detector: np.random.default_rng(np.random.SeedSequence([seed, _stable_detector_hash(detector)]))
-            for detector in self.detectors
+            detector: np.random.default_rng(child_sequence)
+            for detector, child_sequence in zip(self.detectors, child_sequences, strict=True)
         }
 
     def reset(self) -> None:

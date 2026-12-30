@@ -158,9 +158,9 @@ class JointDummyCorrelatedSimulator:
                 "use the same witness names as at initialization (reordering is allowed)."
             )
 
-    def _initialize_generator(self, seed: int | None) -> None:
-        """Initialize the shared innovation generator."""
-        self._rng = np.random.default_rng(seed)
+    def _initialize_generator(self, seed: int | None) -> np.random.Generator:
+        """Return a new shared innovation generator."""
+        return np.random.default_rng(seed)
 
     def generate_joint(
         self,
@@ -182,7 +182,7 @@ class JointDummyCorrelatedSimulator:
 
         if seed is not None or self._rng is None:
             self.seed = seed if seed is not None else self.seed
-            self._initialize_generator(self.seed)
+            self._rng = self._initialize_generator(self.seed)
 
         innovations = self._rng.standard_normal((n_samples, len(self._channel_order)))
         realization_samples = innovations @ self._cholesky.T

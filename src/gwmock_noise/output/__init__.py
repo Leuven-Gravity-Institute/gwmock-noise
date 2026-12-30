@@ -3,14 +3,18 @@
 from __future__ import annotations
 
 from importlib import import_module
-from typing import Any
+from typing import TYPE_CHECKING, Any
+
+if TYPE_CHECKING:
+    from gwmock_noise.output.frame import FrameWriter
+    from gwmock_noise.output.gwpy import GWpyAdapter
 
 _OPTIONAL_EXPORTS = {
     "FrameWriter": "gwmock_noise.output.frame",
     "GWpyAdapter": "gwmock_noise.output.gwpy",
 }
 
-__all__ = list(_OPTIONAL_EXPORTS)
+__all__ = ["FrameWriter", "GWpyAdapter"]
 
 
 def __getattr__(name: str) -> Any:

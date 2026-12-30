@@ -6,7 +6,7 @@ import importlib
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any, Literal, NamedTuple
+from typing import Any, NamedTuple, cast
 
 import numpy as np
 
@@ -383,7 +383,7 @@ class BlipGlitch(GlitchModel):
     snr: float | SNRDistribution | dict[str, Any] | None = None
     low_frequency_cutoff: float = 2.0
     high_frequency_cutoff: float | None = None
-    kind: Literal["blip"] = field(init=False, default="blip")
+    kind: str = field(init=False, default="blip")
     _psd_frequencies: np.ndarray | None = field(init=False, default=None, repr=False)
     _psd_values: np.ndarray | None = field(init=False, default=None, repr=False)
 
@@ -431,13 +431,15 @@ class BlipGlitch(GlitchModel):
 
         amplitude = self.amplitude_distribution.sample(generator)
         base_waveform = carrier * envelope
-        if self._psd_values is not None:
+        if self._psd_frequencies is not None and self._psd_values is not None:
             from gwmock_noise.glitches._coloring import color_and_scale  # noqa: PLC0415
 
             # Drawn after the amplitude so a scalar target leaves the stream where it
             # has always been: a number consumes nothing from the generator, and only a
             # configured distribution advances it.
-            target_snr = None if self.snr is None else draw_target_snr(self.snr, generator)
+            target_snr = (
+                None if self.snr is None else draw_target_snr(cast("float | SNRDistribution", self.snr), generator)
+            )
             scaled = color_and_scale(
                 base_waveform,
                 sampling_frequency=sampling_frequency,
@@ -461,7 +463,7 @@ class BlipGlitch(GlitchModel):
         return GlitchModel.serialize(self) | {
             "width": self.width,
             "psd_file": None if self.psd_file is None else str(self.psd_file),
-            "snr": serialize_snr(self.snr),
+            "snr": serialize_snr(cast("float | SNRDistribution | None", self.snr)),
             "low_frequency_cutoff": self.low_frequency_cutoff,
             "high_frequency_cutoff": self.high_frequency_cutoff,
         }
@@ -479,7 +481,7 @@ class ScatteredLightGlitch(GlitchModel):
     snr: float | SNRDistribution | dict[str, Any] | None = None
     low_frequency_cutoff: float = 2.0
     high_frequency_cutoff: float | None = None
-    kind: Literal["scattered_light"] = field(init=False, default="scattered_light")
+    kind: str = field(init=False, default="scattered_light")
     _psd_frequencies: np.ndarray | None = field(init=False, default=None, repr=False)
     _psd_values: np.ndarray | None = field(init=False, default=None, repr=False)
 
@@ -531,13 +533,15 @@ class ScatteredLightGlitch(GlitchModel):
         phase = self.phase + (TWO_PI * np.cumsum(instantaneous_frequency) / sampling_frequency)
         amplitude = self.amplitude_distribution.sample(generator)
         base_waveform = envelope * np.sin(phase)
-        if self._psd_values is not None:
+        if self._psd_frequencies is not None and self._psd_values is not None:
             from gwmock_noise.glitches._coloring import color_and_scale  # noqa: PLC0415
 
             # Drawn after the amplitude so a scalar target leaves the stream where it
             # has always been: a number consumes nothing from the generator, and only a
             # configured distribution advances it.
-            target_snr = None if self.snr is None else draw_target_snr(self.snr, generator)
+            target_snr = (
+                None if self.snr is None else draw_target_snr(cast("float | SNRDistribution", self.snr), generator)
+            )
             scaled = color_and_scale(
                 base_waveform,
                 sampling_frequency=sampling_frequency,
@@ -564,7 +568,7 @@ class ScatteredLightGlitch(GlitchModel):
             "arch_exponent": self.arch_exponent,
             "phase": self.phase,
             "psd_file": None if self.psd_file is None else str(self.psd_file),
-            "snr": serialize_snr(self.snr),
+            "snr": serialize_snr(cast("float | SNRDistribution | None", self.snr)),
             "low_frequency_cutoff": self.low_frequency_cutoff,
             "high_frequency_cutoff": self.high_frequency_cutoff,
         }
