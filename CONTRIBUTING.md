@@ -155,11 +155,10 @@ submitting a pull request—this guide will help you get started.
     cannot see.
 
     The assertions that other packages share (`src/gwmock_noise/testing/`) are among the `checkers`
-    too. They are code as well, so a pull request that changes the code or a docstring of a file there is
-    refused even with an entry, whether the change weakens an assertion or not. Only comments can be
-    edited freely. To make such a change, first take the
-    directory off `checkers` in a pull request of its own that declares it, and put it back
-    afterwards. A new file there is not reported.
+    too. They are code as well, so a pull request that changes the code or a docstring of a file there
+    is refused even with an entry, whether the change weakens an assertion or not; editing comments is
+    fine. To change the code there, first take the directory off `checkers` in a pull request of its own
+    that declares it, and put it back afterwards. A new file there is not reported.
 
     Marking an existing test `integration` or `pipelines` takes it out of the default run, so it has
     to be declared too. The checks do not run the tests with those marks.
