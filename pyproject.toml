@@ -123,9 +123,7 @@ include_namespace_packages = true
 # or an assertion, adds a skip, loosens a tolerance, relaxes a checker setting, ...) must declare it
 # in the record and must not change code under these source directories, except as `with-code` says.
 src = ["src"]
-# The second directory holds the assertions that other packages share (joint_conformance.py). It is code as well, so
-# a removed assertion there is refused even if declared: CONTRIBUTING.md says how to make such a change.
-tests = ["tests", "src/gwmock_noise/testing"]
+tests = ["tests"]
 record = "tests/spec_changes.toml"
 settings = ["tool.pytest", "tool.coverage", "tool.ruff", "tool.pyright", "tool.mutmut"]
 # The first three are the defaults of suiteguard; then the settings of the other linters.
@@ -141,7 +139,10 @@ files = [
 ]
 # Test files that the default run leaves out as a whole (marked integration or pipelines). Neither base-tests nor
 # coverage runs them, so any change to their code is declared, in a pull request that changes no code.
+# The assertions that other packages share (src/gwmock_noise/testing) are watched too: base-tests runs them as the pull
+# request has them. They are code as well, so a change is refused even if declared; CONTRIBUTING.md says how to make one.
 checkers = [
+  "src/gwmock_noise/testing/*.py",
   "tests/integration/test_correlated_noise_end_to_end.py",
   "tests/smoke_test.py",
   "tests/test_duty_cycle_pipelines.py",

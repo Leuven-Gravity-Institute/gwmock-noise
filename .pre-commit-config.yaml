@@ -77,8 +77,8 @@ repos:
       hooks:
           - id: pyright
             name: pyright (type check)
-            # An environment of its own with Python 3.13 and the extras whose types pyright needs: h5py
-            # has no wheel for 3.15 yet, so it is not installed there, and the check fails without it.
+            # An environment of its own with the extras whose types pyright needs, and with Python 3.13:
+            # h5py has no wheel for Python 3.15 yet, and the check fails where h5py is missing.
             entry: >-
                 uv run --isolated --frozen --python 3.13 --extra frame --extra
                 gwosc --extra hdf5 pyright

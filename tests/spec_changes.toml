@@ -24,4 +24,4 @@ reason = "Adds the pyright hook, and skips it on pre-commit.ci, which cannot run
 
 [[change]]
 item = "setting-changed: pyproject.toml [tool.suiteguard.spec]"
-reason = "Watches more settings: those of pyright, so that taking a file off the strict list has to be declared, and those of mutmut and prettier. Compares the assertions in src/gwmock_noise/testing as well."
+reason = "Watches more settings: those of pyright, so that taking a file off the strict list has to be declared, and those of mutmut and prettier. Counts any change to the assertions in src/gwmock_noise/testing as well."

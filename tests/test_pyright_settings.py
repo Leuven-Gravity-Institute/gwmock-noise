@@ -13,7 +13,8 @@ def test_pyright_checks_the_whole_package() -> None:
     """Pyright passes when ``include`` matches nothing, so a wrong path would switch the check off unnoticed."""
     assert SETTINGS["include"] == ["src/gwmock_noise"]
     assert (ROOT / "src/gwmock_noise/__init__.py").is_file()
-    assert not {"exclude", "ignore"} & SETTINGS.keys()
+    # Any other key could switch checks off (typeCheckingMode, a report option) or leave files out (exclude, ignore).
+    assert SETTINGS.keys() == {"include", "pythonVersion", "strict"}
     assert not (ROOT / "pyrightconfig.json").exists(), "pyright would read it instead of pyproject.toml"
 
 

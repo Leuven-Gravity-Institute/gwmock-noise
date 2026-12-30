@@ -132,10 +132,11 @@ submitting a pull request—this guide will help you get started.
     every kind of item, how changed calls and their tolerances are compared, and what the check
     cannot see.
 
-    The assertions that other packages share (`src/gwmock_noise/testing/`) are compared as well. They
-    are code too, so a pull request that weakens one is refused even with an entry. If it has to be
-    done, take the directory off `tests` in `[tool.suiteguard.spec]` first, in a pull request of its
-    own that declares it, and put it back afterwards.
+    The assertions that other packages share (`src/gwmock_noise/testing/`) are among the `checkers`
+    too. They are code as well, so a pull request that changes a file there is refused even with an
+    entry, whether the change weakens an assertion or not. To make such a change, first take the
+    directory off `checkers` in a pull request of its own that declares it, and put it back
+    afterwards. A new file there is not reported.
 
     Marking an existing test `integration` or `pipelines` takes it out of the default run, so it has
     to be declared too. The checks do not run the tests with those marks.
