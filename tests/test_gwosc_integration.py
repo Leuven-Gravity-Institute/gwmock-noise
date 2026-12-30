@@ -4,13 +4,21 @@ from __future__ import annotations
 
 import pytest
 
-gwosc = pytest.importorskip("gwosc")
-gwpy = pytest.importorskip("gwpy")
-
-from gwmock_noise.gwosc.filters import GwoscSegmentFilter  # noqa: E402
-from gwmock_noise.gwosc.models import FilterType, GwoscFilterConfig  # noqa: E402
+from gwmock_noise.gwosc.filters import GwoscSegmentFilter
+from gwmock_noise.gwosc.models import FilterType, GwoscFilterConfig
 
 pytestmark = pytest.mark.integration
+
+
+@pytest.fixture(autouse=True)
+def _optional_packages() -> None:
+    """Skip each test where an optional package is missing.
+
+    A skip while this file is imported would leave it without results, which suiteguard refuses.
+    """
+    pytest.importorskip("gwosc")
+    pytest.importorskip("gwpy")
+
 
 # Use a small time window around GW150914 to test
 GW150914_GPS = 1126259462.4

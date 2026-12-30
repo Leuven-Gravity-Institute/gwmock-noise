@@ -1,0 +1,33 @@
+name: suiteguard
+
+# Judge a pull request by main's rules with https://github.com/isaac-cf-wong/suiteguard: every
+# weakening of the checks is declared (spec), main's tests pass against the pull request's code
+# (base-tests), and each source file's coverage equals its baseline (coverage).
+#
+# pull_request_target runs this file as it is on main, so a pull request cannot change the jobs that
+# judge it, nor the commit that names the suiteguard they run. Those jobs run pull request code, so
+# add no secret, no write token and no cache here.
+on: # zizmor: ignore[dangerous-triggers] -- runs main's definition by design; read-only, no secrets, no cache
+    pull_request_target:
+        branches: [main]
+
+permissions:
+    contents: read
+
+concurrency:
+    group: suiteguard-${{ github.event.pull_request.number }}
+    cancel-in-progress: true
+
+jobs:
+    suiteguard:
+        strategy:
+            fail-fast: false
+            matrix:
+                check: [spec, base-tests, coverage]
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        steps:
+            - uses: isaac-cf-wong/suiteguard@4e19247da926c7558cebba28044cbfab2b09ff8d # v0.5.0
+              with:
+                  check: ${{ matrix.check }}
+                  python-version: '3.13'

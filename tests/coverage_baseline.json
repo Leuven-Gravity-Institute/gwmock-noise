@@ -1,0 +1,318 @@
+{
+    "src/gwmock_noise/__init__.py": {
+        "branches": 100.0,
+        "lines": 100.0
+    },
+    "src/gwmock_noise/__main__.py": {
+        "branches": 100.0,
+        "lines": 100.0
+    },
+    "src/gwmock_noise/_spectral.py": {
+        "branches": 83.33,
+        "lines": 87.83
+    },
+    "src/gwmock_noise/cli/__init__.py": {
+        "branches": 100.0,
+        "lines": 100.0
+    },
+    "src/gwmock_noise/cli/build_blip_glitch_table.py": {
+        "branches": 80.0,
+        "lines": 86.2
+    },
+    "src/gwmock_noise/cli/evaluate_covariance_error.py": {
+        "branches": 100.0,
+        "lines": 100.0
+    },
+    "src/gwmock_noise/cli/main.py": {
+        "branches": 75.0,
+        "lines": 97.43
+    },
+    "src/gwmock_noise/cli/simulate.py": {
+        "branches": 100.0,
+        "lines": 100.0
+    },
+    "src/gwmock_noise/config/__init__.py": {
+        "branches": 100.0,
+        "lines": 100.0
+    },
+    "src/gwmock_noise/config/loader.py": {
+        "branches": 83.33,
+        "lines": 91.3
+    },
+    "src/gwmock_noise/config/models.py": {
+        "branches": 89.28,
+        "lines": 96.34
+    },
+    "src/gwmock_noise/data/__init__.py": {
+        "branches": 100.0,
+        "lines": 100.0
+    },
+    "src/gwmock_noise/data/covariance_tolerance/__init__.py": {
+        "branches": 100.0,
+        "lines": 100.0
+    },
+    "src/gwmock_noise/data/covariance_tolerance/_merge.py": {
+        "branches": 96.96,
+        "lines": 98.69
+    },
+    "src/gwmock_noise/data/glitch_population/__init__.py": {
+        "branches": 100.0,
+        "lines": 100.0
+    },
+    "src/gwmock_noise/data/psd/__init__.py": {
+        "branches": 100.0,
+        "lines": 100.0
+    },
+    "src/gwmock_noise/diagnostics/__init__.py": {
+        "branches": 100.0,
+        "lines": 100.0
+    },
+    "src/gwmock_noise/diagnostics/crossfade_covariance.py": {
+        "branches": 95.23,
+        "lines": 98.97
+    },
+    "src/gwmock_noise/diagnostics/psd.py": {
+        "branches": 37.5,
+        "lines": 63.33
+    },
+    "src/gwmock_noise/diagnostics/statistics.py": {
+        "branches": 68.75,
+        "lines": 89.79
+    },
+    "src/gwmock_noise/duty_cycle/__init__.py": {
+        "branches": 100.0,
+        "lines": 100.0
+    },
+    "src/gwmock_noise/duty_cycle/model.py": {
+        "branches": 100.0,
+        "lines": 100.0
+    },
+    "src/gwmock_noise/duty_cycle/simulate.py": {
+        "branches": 92.1,
+        "lines": 98.65
+    },
+    "src/gwmock_noise/gaussian/__init__.py": {
+        "branches": 100.0,
+        "lines": 100.0
+    },
+    "src/gwmock_noise/gaussian/psd.py": {
+        "branches": 0.0,
+        "lines": 52.94
+    },
+    "src/gwmock_noise/gaussian/spectral_lines.py": {
+        "branches": 50.0,
+        "lines": 76.0
+    },
+    "src/gwmock_noise/glitches/__init__.py": {
+        "branches": 100.0,
+        "lines": 100.0
+    },
+    "src/gwmock_noise/glitches/_coloring.py": {
+        "branches": 80.55,
+        "lines": 91.95
+    },
+    "src/gwmock_noise/glitches/deepextractor.py": {
+        "branches": 84.28,
+        "lines": 93.56
+    },
+    "src/gwmock_noise/glitches/gengli.py": {
+        "branches": 67.3,
+        "lines": 86.61
+    },
+    "src/gwmock_noise/glitches/models.py": {
+        "branches": 82.65,
+        "lines": 93.5
+    },
+    "src/gwmock_noise/glitches/snr.py": {
+        "branches": 97.29,
+        "lines": 98.13
+    },
+    "src/gwmock_noise/gwosc/__init__.py": {
+        "branches": 100.0,
+        "lines": 100.0
+    },
+    "src/gwmock_noise/gwosc/fetcher.py": {
+        "branches": 80.76,
+        "lines": 89.62
+    },
+    "src/gwmock_noise/gwosc/filters.py": {
+        "branches": 97.22,
+        "lines": 94.01
+    },
+    "src/gwmock_noise/gwosc/models.py": {
+        "branches": 25.0,
+        "lines": 84.74
+    },
+    "src/gwmock_noise/naming.py": {
+        "branches": 100.0,
+        "lines": 100.0
+    },
+    "src/gwmock_noise/output/__init__.py": {
+        "branches": 100.0,
+        "lines": 100.0
+    },
+    "src/gwmock_noise/output/frame.py": {
+        "branches": 100.0,
+        "lines": 100.0
+    },
+    "src/gwmock_noise/output/gwpy.py": {
+        "branches": 100.0,
+        "lines": 100.0
+    },
+    "src/gwmock_noise/parallel.py": {
+        "branches": 76.78,
+        "lines": 84.83
+    },
+    "src/gwmock_noise/populations/__init__.py": {
+        "branches": 100.0,
+        "lines": 100.0
+    },
+    "src/gwmock_noise/populations/deepextractor_o3.py": {
+        "branches": 100.0,
+        "lines": 100.0
+    },
+    "src/gwmock_noise/populations/et_o3_anchored.py": {
+        "branches": 100.0,
+        "lines": 100.0
+    },
+    "src/gwmock_noise/populations/population.py": {
+        "branches": 89.28,
+        "lines": 97.16
+    },
+    "src/gwmock_noise/populations/registry.py": {
+        "branches": 100.0,
+        "lines": 100.0
+    },
+    "src/gwmock_noise/simulators/__init__.py": {
+        "branches": 100.0,
+        "lines": 100.0
+    },
+    "src/gwmock_noise/simulators/_covariance_tolerance.py": {
+        "branches": 100.0,
+        "lines": 100.0
+    },
+    "src/gwmock_noise/simulators/_fit.py": {
+        "branches": 81.25,
+        "lines": 93.93
+    },
+    "src/gwmock_noise/simulators/_stitching.py": {
+        "branches": 96.77,
+        "lines": 98.9
+    },
+    "src/gwmock_noise/simulators/arma.py": {
+        "branches": 73.52,
+        "lines": 91.1
+    },
+    "src/gwmock_noise/simulators/autoregressive.py": {
+        "branches": 94.64,
+        "lines": 98.57
+    },
+    "src/gwmock_noise/simulators/base.py": {
+        "branches": 100.0,
+        "lines": 100.0
+    },
+    "src/gwmock_noise/simulators/colored.py": {
+        "branches": 97.36,
+        "lines": 98.98
+    },
+    "src/gwmock_noise/simulators/composite.py": {
+        "branches": 75.0,
+        "lines": 89.36
+    },
+    "src/gwmock_noise/simulators/correlated.py": {
+        "branches": 98.07,
+        "lines": 99.36
+    },
+    "src/gwmock_noise/simulators/correlated_ar.py": {
+        "branches": 100.0,
+        "lines": 96.53
+    },
+    "src/gwmock_noise/simulators/default.py": {
+        "branches": 94.11,
+        "lines": 100.0
+    },
+    "src/gwmock_noise/simulators/glitch_component.py": {
+        "branches": 50.0,
+        "lines": 83.33
+    },
+    "src/gwmock_noise/simulators/glitches.py": {
+        "branches": 94.87,
+        "lines": 97.83
+    },
+    "src/gwmock_noise/simulators/joint_dummy.py": {
+        "branches": 75.0,
+        "lines": 90.65
+    },
+    "src/gwmock_noise/simulators/joint_protocol.py": {
+        "branches": 100.0,
+        "lines": 100.0
+    },
+    "src/gwmock_noise/simulators/joint_registry.py": {
+        "branches": 100.0,
+        "lines": 100.0
+    },
+    "src/gwmock_noise/simulators/matrix_factorization.py": {
+        "branches": 100.0,
+        "lines": 100.0
+    },
+    "src/gwmock_noise/simulators/multichannel.py": {
+        "branches": 92.24,
+        "lines": 97.42
+    },
+    "src/gwmock_noise/simulators/overlap_save.py": {
+        "branches": 98.78,
+        "lines": 100.0
+    },
+    "src/gwmock_noise/simulators/protocol.py": {
+        "branches": 100.0,
+        "lines": 100.0
+    },
+    "src/gwmock_noise/simulators/real_noise.py": {
+        "branches": 83.33,
+        "lines": 96.42
+    },
+    "src/gwmock_noise/simulators/registry.py": {
+        "branches": 77.77,
+        "lines": 91.66
+    },
+    "src/gwmock_noise/simulators/schumann.py": {
+        "branches": 56.89,
+        "lines": 81.04
+    },
+    "src/gwmock_noise/simulators/spectral_lines.py": {
+        "branches": 100.0,
+        "lines": 93.93
+    },
+    "src/gwmock_noise/simulators/streaming.py": {
+        "branches": 91.17,
+        "lines": 94.33
+    },
+    "src/gwmock_noise/simulators/white.py": {
+        "branches": 83.33,
+        "lines": 97.56
+    },
+    "src/gwmock_noise/spectral.py": {
+        "branches": 73.91,
+        "lines": 85.79
+    },
+    "src/gwmock_noise/testing/__init__.py": {
+        "branches": 100.0,
+        "lines": 100.0
+    },
+    "src/gwmock_noise/testing/joint_conformance.py": {
+        "branches": 100.0,
+        "lines": 100.0
+    },
+    "src/gwmock_noise/utils/__init__.py": {
+        "branches": 100.0,
+        "lines": 100.0
+    },
+    "src/gwmock_noise/utils/log.py": {
+        "branches": 100.0,
+        "lines": 100.0
+    },
+    "src/gwmock_noise/version.py": {
+        "branches": 100.0,
+        "lines": 100.0
+    }
+}
