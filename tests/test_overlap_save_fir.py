@@ -348,7 +348,7 @@ def test_simulator_without_a_seed_draws_a_new_realization_and_can_resume() -> No
             detectors=detectors,
             sampling_frequency=256.0,
             duration=4.0,
-            block_size=128,  # Shorter than one call, so the restored generator draws new blocks.
+            block_size=100,  # A call takes 1024 samples: it draws new blocks, and leaves pending samples to restore.
         )
 
     simulator = unseeded()
