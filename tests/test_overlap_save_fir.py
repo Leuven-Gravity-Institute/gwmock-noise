@@ -343,7 +343,12 @@ def test_simulator_without_a_seed_draws_a_new_realization_and_can_resume() -> No
 
     def unseeded() -> OverlapSaveFirSimulator:
         return OverlapSaveFirSimulator(
-            target_psd=np.ones(257), filter_length=64, detectors=detectors, sampling_frequency=256.0, duration=4.0
+            target_psd=np.ones(257),
+            filter_length=64,
+            detectors=detectors,
+            sampling_frequency=256.0,
+            duration=4.0,
+            block_size=100,  # A call takes 1024 samples: it draws new blocks, and leaves pending samples to restore.
         )
 
     simulator = unseeded()

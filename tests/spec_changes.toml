@@ -13,3 +13,15 @@
 [[change]]
 item = "suppression-added: src/gwmock_noise/glitches/deepextractor.py"
 reason = "The rate may be given per glitch class and is a number once the model is built; a dataclass field has one type for both."
+
+[[change]]
+item = "setting-changed: .github/workflows/ci.yml"
+reason = "Adds the pyright job, which checks the types; the existing jobs are unchanged."
+
+[[change]]
+item = "setting-changed: .pre-commit-config.yaml"
+reason = "Adds the pyright hook, and skips it on pre-commit.ci, which cannot run it; the CI job does. The other hooks are unchanged."
+
+[[change]]
+item = "setting-changed: pyproject.toml [tool.suiteguard.spec]"
+reason = "Watches more settings: those of pyright, so that taking a file off the strict list has to be declared, and those of mutmut and prettier. Counts any change to the assertions in src/gwmock_noise/testing as well."
