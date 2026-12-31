@@ -25,3 +25,11 @@ reason = "Adds the pyright hook, and skips it on pre-commit.ci, which cannot run
 [[change]]
 item = "setting-changed: pyproject.toml [tool.suiteguard.spec]"
 reason = "Watches more settings: those of pyright, so that taking a file off the strict list has to be declared, and those of mutmut and prettier. Counts any change to the assertions in src/gwmock_noise/testing as well."
+
+[[change]]
+item = "setting-changed: .pre-commit-config.yaml"
+reason = "Adds the import-linter hook, which checks the layers of the package. The other hooks are unchanged."
+
+[[change]]
+item = "setting-changed: pyproject.toml [tool.suiteguard.spec]"
+reason = "Adds tool.importlinter to the watched settings, so that a change to the layers has to be declared."

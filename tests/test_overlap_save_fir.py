@@ -331,6 +331,8 @@ def test_simulator_resume_is_bit_identical() -> None:
 
     resumed = make()
     resumed.import_state(snapshot)
+    # Also the seed and the two counters, which the samples below do not depend on.
+    np.testing.assert_equal(resumed.export_state(), snapshot)
     tail = [resumed.generate(0.5, SAMPLING_FREQUENCY, ["H1"])["H1"] for _ in range(2)]
 
     for expected, actual in zip(full, head + tail, strict=True):

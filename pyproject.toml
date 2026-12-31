@@ -125,7 +125,14 @@ include_namespace_packages = true
 src = ["src"]
 tests = ["tests"]
 record = "tests/spec_changes.toml"
-settings = ["tool.pytest", "tool.coverage", "tool.ruff", "tool.pyright", "tool.mutmut"]
+settings = [
+  "tool.pytest",
+  "tool.coverage",
+  "tool.ruff",
+  "tool.pyright",
+  "tool.mutmut",
+  "tool.importlinter",
+]
 # The first three are the defaults of suiteguard; then the settings of the other linters.
 # Only a change to an existing file is reported: a new .prettierignore has to be noticed in review.
 files = [
@@ -234,6 +241,53 @@ strict = [
   "src/gwmock_noise/utils/log.py",
   "src/gwmock_noise/version.py",
 ]
+
+[tool.importlinter]
+# Which part of the package may import which. A commit hook checks it, and pre-commit.ci runs that hook on
+# every pull request. An import under `if TYPE_CHECKING:` counts too, and so does all that gwmock_noise/__init__.py
+# names for each part that imports from gwmock_noise itself. Code that is found by its name when the code runs is not
+# seen: a function that a configuration names, or a module given to importlib.import_module.
+root_package = "gwmock_noise"
+
+[[tool.importlinter.contracts]]
+id = "layers"
+name = "A part of gwmock_noise imports only from the layers below its own"
+type = "layers"
+containers = ["gwmock_noise"]
+# From the top down. Parts that share a line do not import from each other.
+layers = [
+  "__main__",
+  "cli | testing",
+  "parallel | populations",
+  "diagnostics",
+  "simulators",
+  "glitches | output",
+  "config | data | gaussian | gwosc | spectral",
+  "_spectral | naming",
+  "utils",
+  "duty_cycle | version",
+]
+# Each new part of the package has to be given a layer. import-linter skips a folder without __init__.py
+# and compiled modules; tests/test_source_tree.py fails on them.
+exhaustive = true
+# These import from a higher layer. The check fails on an entry that is no longer needed.
+ignored_imports = [
+  # Two helpers that shape a taper, which could move to _spectral.
+  "gwmock_noise.glitches._coloring -> gwmock_noise.simulators.colored",
+  # A configuration may name a population, which is expanded into the glitch models that it is made of.
+  "gwmock_noise.glitches.models -> gwmock_noise.populations.registry",
+  # The writer gives the start of each segment to the glitch injectors of the simulator that it writes.
+  "gwmock_noise.output.frame -> gwmock_noise.simulators.glitches",
+  # The type annotations of the writers name the interface of a simulator.
+  "gwmock_noise.output.frame -> gwmock_noise.simulators.protocol",
+  "gwmock_noise.output.gwpy -> gwmock_noise.simulators.protocol",
+  # The tool that builds the table of covariance errors, kept next to the table.
+  "gwmock_noise.data.covariance_tolerance._merge -> gwmock_noise.diagnostics.crossfade_covariance",
+  "gwmock_noise.data.covariance_tolerance._merge -> gwmock_noise.simulators._covariance_tolerance",
+]
+broken_contract_guidance = """
+Move the code that both parts need down to a layer that both may import from, or let the caller pass the value \
+in. A new part of the package goes into `layers`, in the lowest layer that is above all it imports from."""
 
 [tool.ruff]
 line-length = 120 # Matches Black's default
