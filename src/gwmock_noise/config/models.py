@@ -92,7 +92,7 @@ class OutputConfig(BaseModel):
         this applies to `npy` as well, and a field validator suffices because the rule does not depend on
         `format`. This was the one name component nobody checked, and not only on the bypass path: a
         fully validated `OutputConfig(prefix="sub/run")` wrote `sub/run_H1.npy`, below the directory the
-        caller named. A reviewer found it in round 9, after eight rounds spent on the other two names.
+        caller named.
 
         Returns:
             The validated prefix.
@@ -108,7 +108,7 @@ class OutputConfig(BaseModel):
 
         Only for the formats that use the channel. `npy` writes a bare array and never reads it, so
         rejecting `MOCK/NOISE` there would turn a configuration that worked into a hard failure on
-        upgrade for no benefit -- both reviewers caught that, and it is why this is not a field
+        upgrade for no benefit, which is why this is not a field
         validator: a field validator cannot see `format`.
 
         Returns:

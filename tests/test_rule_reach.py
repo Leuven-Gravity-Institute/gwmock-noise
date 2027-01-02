@@ -12,9 +12,9 @@
 
 """Every name rule, at every layer that can be reached.
 
-The last two defects on this branch were not wrong rules. They were rules with too little *reach*: the
+Two earlier defects in the name rules were not wrong rules. They were rules with too little *reach*: the
 prefix rule ran for one format, the repeat rule ran in the config only. In both cases the rule itself was
-right, the demonstrated case was fixed, and a reviewer then found the same rule missing from a layer.
+right, the demonstrated case was fixed, and the same rule was still missing from a layer.
 `test_name_fuzz.py` cannot see that -- it drives the validated path, so a rule the config enforces looks
 enforced.
 
@@ -23,8 +23,8 @@ bypassed config into the simulator, for **every output format**, and the writers
 A rule that only the config enforces fails here, which is what neither the unit tests nor the fuzz could
 say.
 
-The format axis was missing when this file was first written, and a reviewer said so: the docstring
-claimed every layer while the rows drove `hdf5` alone. That mattered -- the defect found in the same round
+The format axis was missing when this file was first written: the docstring
+claimed every layer while the rows drove `hdf5` alone. That mattered -- one defect
 was `gwf`-only, where the simulator composed no names at all and created the output directory before the
 frame writer could object.
 
@@ -64,7 +64,7 @@ _BAD_NAMES = [
     ("over-long detector", ["a" * 300], {}, "over the 255-byte limit", {"simulator"}),
     ("repeated detector", ["H1", "H1"], {}, "more than once", {"config", "simulator"}),
     ("detectors colliding on case", ["H1", "h1"], {}, "collide", {"simulator"}),
-    # Round 17: distinct channels keep the *frame* names apart, so for `gwf` only the sidecar collides.
+    # Distinct channels keep the *frame* names apart, so for `gwf` only the sidecar collides.
     # `hdf5` names its artifact for the detector, so this row is caught there by the artifact rule
     # instead -- the row asserts the refusal, not which rule produced it.
     (

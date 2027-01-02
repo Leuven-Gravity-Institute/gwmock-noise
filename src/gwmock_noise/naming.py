@@ -81,8 +81,7 @@ _RULES = {
 #: `prefix` share their lead-in, and should -- they take the same rule (`UNSAFE_FOR_DETECTOR`), and
 #: forcing their prose apart would invent a distinction the code does not make. What matters for a test
 #: is that each has a clause the others do not, which is the property `TestEachFieldsMessageIsItsOwn`
-#: asserts. An earlier version of this comment said "no two fields share a clause"; codex pointed out
-#: that this was false of `detector` and `prefix`, and the third over-claim on this one sentence.
+#: asserts. "No two fields share a clause" would be false of `detector` and `prefix`.
 #:
 #: The sentence was originally shared by every field, which read well and cost a mutation. Once
 #: `compose_frame_name` re-asserted the channel rule, a bad *detector* reached the channel check first --
@@ -90,8 +89,8 @@ _RULES = {
 #: syntax", so a test written to prove `FrameWriter.write`'s own detector check passed on a refusal from
 #: a different rule at a different layer, and the mutation removing that check survived.
 #:
-#: Splitting the first half fixed that one and left the Windows clause shared, which opencode caught on
-#: the round-19c review: `test_every_name_rule_reaches_write_segments` proved the *detector* rule with
+#: Splitting the first half fixed that one and left the Windows clause shared:
+#: `test_every_name_rule_reaches_write_segments` proved the *detector* rule with
 #: `match="reserved by Windows"`, and a detector of `H1|A` resolves to a channel of `H1|A:MOCK_NOISE`,
 #: so the channel check satisfied it just as well. Same defect, one clause further along. Hence the
 #: field-owned trailing clause, and tests that match it rather than a phrase they do not own.
@@ -136,7 +135,7 @@ def reject_unsafe(value: str, *, field: str) -> str:
     # -- the same vacuous-truth trap as checking values across an empty array. A detector or channel that
     # is the empty string is not a name: `npy` wrote `noise_.npy`, HDF5 raised `IndexError` from
     # `detector[0]`, and an empty channel override raised `TypeError` from h5py *after* creating the
-    # file, leaving a partial artifact behind. A reviewer found all three. The prefix is exempt because
+    # file, leaving a partial artifact behind. The prefix is exempt because
     # empty is its default and its documented meaning: no prefix.
     if field != "prefix" and not value:
         raise ValueError(
@@ -155,7 +154,7 @@ def reject_unsafe(value: str, *, field: str) -> str:
     # NUL breaks every artifact this package writes, and it is the only control character that does.
     # HDF5 stores names as VLEN strings, which cannot embed one -- h5py raises *after* opening the file,
     # leaving a partial artifact -- and a POSIX path cannot contain one either, so `np.save` refuses it
-    # too. A reviewer found it. Applies to all three fields: each becomes either a dataset name or a
+    # too. Applies to all three fields: each becomes either a dataset name or a
     # file name, and NUL is invalid in both.
     #
     # This comment used to say the rule was deliberately NOT extended to control characters generally,
@@ -191,8 +190,7 @@ def reject_unsafe(value: str, *, field: str) -> str:
     # And the part *after* the colon has to be a name. `"H1:"` has exactly one colon, so the rule above
     # passes it, and `partition(":")` then yields an empty channel name -- which the composer read as
     # "this channel has no IFO prefix" and fell back to the unstripped value, putting the colon straight
-    # back into the file name: `noise_H-H1_H1:_0-1.gwf`. Codex found that by probing the composer rather
-    # than reading it, which is the only way it was going to be found: an absent prefix and an empty
+    # back into the file name: `noise_H-H1_H1:_0-1.gwf`. An absent prefix and an empty
     # channel name are indistinguishable to `partition`. The composer no longer guesses; this rejects the
     # input that made it guess.
     if field == "channel" and ":" in value and not value.split(":", 1)[1]:
@@ -219,8 +217,7 @@ def reject_unsafe(value: str, *, field: str) -> str:
 #: The longest a single path component may be, in bytes. APFS and ext4 stop at 255 bytes; NTFS stops at
 #: 255 UTF-16 units, which is characters rather than bytes, so counting bytes over-rejects some names NTFS
 #: would hold. That direction is the safe one and the limit stays a single constant. It is not universal:
-#: eCryptfs stops at 143, and network filesystems vary. A reviewer checked the NTFS claim, which this
-#: comment previously got wrong by lumping all three together.
+#: eCryptfs stops at 143, and network filesystems vary.
 MAX_NAME_BYTES = 255
 
 
@@ -259,8 +256,8 @@ def reject_repeated(detectors: Iterable[str]) -> list[str]:
     Separate from :func:`reject_colliding_names` because it must run *before* the composed names are
     collected. Every layer that collects names does so into a dict keyed by detector, so an exact repeat
     collapses to one entry and the collision check then sees nothing wrong -- the run reports one artifact
-    for two requested detectors, writes one file, and raises nothing. Both reviewers found that on the
-    bypass path after the config validator alone had been thought sufficient.
+    for two requested detectors, writes one file, and raises nothing. The config validator alone is not
+    sufficient, because a config built without validation bypasses it.
 
     Only exact repeats. `["H1", "h1"]` survives this and is caught by the collision check, which is where
     the filesystem's opinion about case belongs.
@@ -291,7 +288,7 @@ def reject_colliding_names(names: Mapping[str, str], *, described_as: str) -> No
     is injective in the detector *as a Python string*, which is not the same as unique on disk: APFS and
     NTFS compare names case-insensitively by default, so ``detectors=["H1", "h1"]`` produced two distinct
     reported paths and one file, with one detector's samples overwriting the other's and both paths
-    pointing at the survivor. A reviewer found the stale claim; the collision is the same silent data
+    pointing at the survivor. The collision is the same silent data
     loss that made this writer name artifacts after the detector rather than the channel in the first
     place.
 
@@ -333,8 +330,8 @@ def check_artifact_names(*, detectors: Iterable[str], channels: Mapping[str, str
 
     Checked up front rather than per detector as the writing proceeds. Writing detector by detector meant
     a run with one bad name wrote the good detectors' files and then raised, leaving a partial set on
-    disk -- and doing the whole simulation first, only to refuse afterwards. Both were demonstrated by a
-    reviewer; the second is merely wasteful, the first leaves the caller with output they did not get to
+    disk -- and doing the whole simulation first, only to refuse afterwards. The
+    second is merely wasteful, the first leaves the caller with output they did not get to
     keep or discard as a whole.
 
     Args:
@@ -346,10 +343,10 @@ def check_artifact_names(*, detectors: Iterable[str], channels: Mapping[str, str
         ValueError: If any name cannot survive becoming part of an artifact.
     """
     # The prefix is checked under the detector rule because it is a file-name component and nothing else:
-    # every format prepends it, and no format writes it inside the artifact. It went unchecked for nine
-    # review rounds while the detector and channel rules were built around it, and unlike those two it
+    # every format prepends it, and no format writes it inside the artifact. It once went
+    # unchecked while the detector and channel rules were built around it, and unlike those two it
     # was not even a bypass -- a validated `OutputConfig(prefix="sub/run")` wrote `sub/run_H1.npy`,
-    # below the directory the caller named. Found by a reviewer.
+    # below the directory the caller named.
     reject_unsafe(prefix, field="prefix")
     for detector in detectors:
         reject_unsafe(detector, field="detector")

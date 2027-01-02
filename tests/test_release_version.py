@@ -140,7 +140,7 @@ class TestWhitespaceNeverReachesTheTag:
     The parser stripped before matching, and the untouched path then returned the *original* string --
     so `" v2.0.0 "` was validated as `v2.0.0` and emitted with its spaces intact, and
     `git check-ref-format 'refs/tags/ v2.0.0 '` rejects that. The demoted path happened to be safe,
-    because it rebuilds the string from parsed numbers rather than passing one through. Codex found it:
+    because it rebuilds the string from parsed numbers rather than passing one through:
     validating a normalised copy and returning the raw one is the gap.
     """
 

@@ -12,10 +12,10 @@
 
 """Ask the writers which names work, instead of waiting to be told which ones do not.
 
-Five structurally-invalid values were found one at a time, each after a reviewer named it: an unchecked
+Five structurally-invalid values were found one at a time: an unchecked
 prefix, the empty string, HDF5's ``.``, a NUL byte, and a name too long for a path component. Every one
 was the same mistake -- a rule that tests characters cannot see a value of the wrong *shape* -- and
-finding them one per review round is not a method.
+finding them one by one is not a method.
 
 So this asserts the invariant the character rules were only approximating:
 
@@ -82,12 +82,11 @@ class _FakeAdapter:
 def _stubbed_gwf_serialisation() -> Iterator[None]:
     """Drive the real `gwf` path with only the *serialisation* faked.
 
-    `gwf` was absent from this fuzz until now because `FrameWriter` needs a GWF backend that the review
-    machine does not have -- and the round-16 and round-17 defects were both `gwf`-only, which is why
-    Isaac approved adding the axis.
+    `gwf` was once absent from this fuzz because `FrameWriter` needs a GWF backend that not every
+    machine has -- and two earlier defects were `gwf`-only, which is why the axis was added.
 
     Stubbing the adapter, rather than composing the names here or driving the pre-flight by hand, is the
-    point: either of those would be a second expression of what `run` does, which is round 13's defect.
+    point: either of those would be a second expression of what `run` does, and the two could drift apart.
     This drives `run` -> `compose_frame_name` -> `FrameWriter` for real and fakes only the bytes, the one
     part no name rule has a say in.
 
@@ -212,7 +211,7 @@ def _attempt(directory: Path, artifact_format: str, **name: str) -> tuple[str, s
     report that something, somewhere, is broken.
 
     The run is pointed at a subdirectory that **does not exist yet**, and a refusal must leave it that
-    way. Counting leftover *files* alone was not enough: round 16's defect created the output directory
+    way. Counting leftover *files* alone was not enough: one defect created the output directory
     and then refused, and when the `gwf` axis was added this harness passed every mutation that restored
     that defect -- a directory is not a file, so nothing here could see it. The failure this fuzz exists
     to catch is the side effect that outlives a refusal, and a created directory is one.
@@ -271,11 +270,11 @@ def _attempt(directory: Path, artifact_format: str, **name: str) -> tuple[str, s
     return "accepted", ""
 
 
-#: Epochs and durations enter composed names too, and they are what made the round-13 segment case bite:
+#: Epochs and durations enter composed names too, and they are what made the later-segment case bite:
 #: a name that fits at epoch `0` overflows at a ten-digit GPS time. A single epoch cannot see that.
 _GRIDS = [(0.0, 1.0), (1000000000.0, 4.0), (1234567890.5, 0.25)]
 
-#: Pairs that name one file on a case-insensitive or normalising filesystem, which is the round-14 defect.
+#: Pairs that name one file on a case-insensitive or normalising filesystem, which loses data silently.
 #: Distinct as Python strings in every case -- that is the point.
 _COLLIDING_PAIRS = [
     ("H1", "h1"),
@@ -292,13 +291,12 @@ def test_a_name_that_fits_one_epoch_is_measured_against_the_epoch_used(
 ) -> None:
     """The epoch and the duration are part of the name, so the limit moves with them.
 
-    Not covered when this file was written, and named as a gap in the round-14 brief rather than left
-    silent: a detector whose name fits at epoch `0` can overflow at a ten-digit GPS time, which is exactly
+    A detector whose name fits at epoch `0` can overflow at a ten-digit GPS time, which is exactly
     how the frame-segment case escaped notice.
     """
     broken: list[str] = []
     for index, length in enumerate((200, 230, 234, 238, 240, 250)):
-        # Not created: a refusal that creates the output directory is the round-16 defect, and this
+        # Not created: a refusal that creates the output directory is a defect, and this
         # cannot see it if the harness makes the directory first.
         directory = tmp_path / f"{artifact_format}-{index}"
         detector = "d" * length
@@ -331,7 +329,7 @@ def test_a_name_that_fits_one_epoch_is_measured_against_the_epoch_used(
 def test_two_names_never_share_one_file(tmp_path: Path, artifact_format: str, first: str, second: str) -> None:
     """Distinct detectors must not end up writing the same artifact.
 
-    The round-14 defect: the config accepted `["H1", "h1"]`, reported two paths, and wrote one file. The
+    The defect this guards against: the config accepted `["H1", "h1"]`, reported two paths, and wrote one file. The
     assertion is on the filesystem, not on the exception -- a refusal is fine, and so is writing two
     genuinely distinct files, but reporting two paths while one artifact exists is not.
     """

@@ -65,7 +65,7 @@ def _require_gwpy_or_skip() -> None:
 
     Extracted so the *failure* path can be tested. A guard whose failure branch has never run is a guard
     on paper: this one exists because the compatibility test previously skipped everywhere and read as
-    passing for a whole review round.
+    passing.
 
     Raises:
         AssertionError: If `GWMOCK_NOISE_REQUIRE_GWPY` is set and GWpy is nonetheless absent.
@@ -244,7 +244,7 @@ def test_gwpy_reads_what_either_writer_wrote(tmp_path: Path, monkeypatch: pytest
 
     **This skips where GWpy is absent, and CI has two legs that install it** -- one at the newest GWpy,
     one at the declared floor. A guard that skips everywhere is indistinguishable from one that passes,
-    which is exactly how this test spent a review round broken. `GWMOCK_NOISE_REQUIRE_GWPY` is set on
+    which is exactly how this test once stayed broken. `GWMOCK_NOISE_REQUIRE_GWPY` is set on
     those legs, and turns the skip into a failure, so losing either leg is loud rather than silent.
     """
     _require_gwpy_or_skip()
@@ -256,14 +256,14 @@ def test_gwpy_reads_what_either_writer_wrote(tmp_path: Path, monkeypatch: pytest
 
     # No `channel=`: gwpy's HDF5 reader forwards **kwargs to `read_hdf5_array`, which does not accept
     # it, so the call raised `TypeError` wherever gwpy was installed and skipped everywhere else -- a
-    # guard that had never once run green. A reviewer found it.
+    # guard that had never once run green.
     series = TimeSeries.read(str(result.output_paths["H1"]))
     assert float(series.t0.value) == pytest.approx(1000000000.0)
     assert float(series.sample_rate.value) == pytest.approx(128.0)
     assert series.size == 512
     # What GWpy *recovers*, not only that it loaded: the h5py tests pin what the writer stores, so a
-    # reader silently losing the unit or the channel -- the "anonymous numbers" failure from round 1 --
-    # would have passed this guard. A reviewer pointed that out.
+    # reader silently losing the unit or the channel -- leaving "anonymous numbers" --
+    # would have passed this guard.
     assert str(series.unit) == "strain"
     assert str(series.channel) == "H1:MOCK_NOISE"
 
@@ -327,12 +327,12 @@ class TestTheNameIsUniquePerDetector:
         This test previously asserted that such a channel "still writes one file", and passed -- on an
         artifact GWpy could not read. The slash was out of the *name* but still in the HDF5 dataset path,
         where h5py treats it as a group separator, so the writer produced a nested group, returned a
-        path, and reported success. Round 2 at least failed loudly with `FileNotFoundError`; the naming
-        rework turned that into a silent corrupt file. Both reviewers caught it.
+        path, and reported success. Before the channel left the name this at least failed loudly with
+        `FileNotFoundError`; after that it was a silent corrupt file.
 
         Rejected where the config is built *and* asserted again in the writer. The boundary alone was not
-        enough: `model_construct` skips validators, this repo's own tests use it, and a reviewer
-        reproduced the nested group that way. A guarantee that holds only for validator-built configs is
+        enough: `model_construct` skips validators, this repo's own tests use it, and it
+        reproduced the nested group. A guarantee that holds only for validator-built configs is
         not the guarantee the docstring used to claim.
         """
         with pytest.raises(ValueError, match="artifact name"):
@@ -341,9 +341,8 @@ class TestTheNameIsUniquePerDetector:
     def test_a_detector_carrying_path_syntax_is_refused(self, tmp_path: Path) -> None:
         """`detectors=["H1:A"]` put a colon back into the file name it is used to build.
 
-        The Windows-safety property held only for ordinary detector names until this was rejected -- a
-        reviewer pointed out that the guarantee was about the inputs I had tried, not about the inputs
-        the config accepts.
+        The Windows-safety property held only for ordinary detector names until this was rejected. The
+        guarantee has to cover every input the config accepts.
         """
         with pytest.raises(ValueError, match="artifact name"):
             NoiseConfig(
@@ -369,7 +368,7 @@ class TestTheSidecar:
     def test_it_records_the_channel_the_file_holds(self, tmp_path: Path) -> None:
         """HDF5 names carry the detector, not the channel, so the sidecar has to carry it.
 
-        A reviewer noted the rename left the channel discoverable only by opening every file. It is not
+        Without that, the channel is discoverable only by opening every file. It is not
         a break, but the sidecar exists precisely so a consumer does not have to.
         """
         result = DefaultNoiseSimulator().run(_config(tmp_path))
@@ -402,7 +401,7 @@ class TestWhereTheRejectionApplies:
         """`npy` writes a bare array and never reads the channel.
 
         Rejecting it there turned a configuration that had worked into a hard failure on upgrade, for no
-        benefit -- both reviewers flagged it. The rule binds only the formats that use the channel, which
+        benefit. The rule binds only the formats that use the channel, which
         is why it is a model validator rather than a field one: a field validator cannot see `format`.
         """
         assert OutputConfig(format="npy", channel="MOCK/NOISE").channel == "MOCK/NOISE"
@@ -462,7 +461,7 @@ class TestTheWriterAssertsItsOwnPrecondition:
         )
 
     def test_a_bypassed_channel_is_refused(self, tmp_path: Path) -> None:
-        """The round-3 nested group, reached through `model_construct`."""
+        """The nested group, reached through `model_construct`."""
         with pytest.raises(ValueError, match="group separator"):
             DefaultNoiseSimulator().run(self._bypassed(tmp_path, channel="MOCK/NOISE"))
 
@@ -472,7 +471,7 @@ class TestTheWriterAssertsItsOwnPrecondition:
         """A colon in a detector reaches the file name, and the writer checked only channels.
 
         `detectors=["H1:A"]` wrote `H-H1:A_...hdf5` past the writer-level protection -- the drift between
-        the config's rule and the writer's, which both reviewers found. One shared rule now, so "the
+        the config's rule and the writer's. One shared rule now, so "the
         writer re-asserts it" means the same rule rather than a subset of it.
         """
         config = NoiseConfig.model_construct(
@@ -502,7 +501,7 @@ class TestTheWriterAssertsItsOwnPrecondition:
         With the check inside the writing loop, `detectors=["H1", "L1"]` and a bad override for L1 wrote
         H1's artifact and then raised, leaving the caller a set they never chose to keep. The earlier
         version of this test used a single detector, which fails before any write and so could not see
-        it -- a reviewer pointed that out.
+        it.
         """
         config = NoiseConfig.model_construct(
             detectors=["H1", "L1"],
@@ -552,7 +551,7 @@ class TestTheWriterAssertsItsOwnPrecondition:
 class TestEveryFormatChecksItsDetectorNames:
     """The check ran in the HDF5 branch alone, so `npy` and `gwf` kept the bypass.
 
-    Both reviewers found it independently in round 6. It matters beyond HDF5 because every format names
+    It matters beyond HDF5 because every format names
     its artifact *and* its JSON sidecar after the detector, so path syntax in a detector escapes the
     output directory whatever the format -- and the failure is worst where it is quietest: with the
     subdirectory already present, the run succeeds and reports a path inside it.
@@ -604,7 +603,7 @@ class TestEveryFormatChecksItsDetectorNames:
 
         An `npy` artifact is a bare array with no channel in it or in its name, so refusing a slashed
         channel would reject a configuration whose channel is never used. This is the same
-        over-broadening that round 4 found at the config boundary, at the writer instead.
+        over-broadening as the one once made at the config boundary, at the writer instead.
         """
         result = DefaultNoiseSimulator().run(self._bypassed(tmp_path, ["H1"], channel="MOCK/NOISE"))
 
@@ -644,7 +643,7 @@ class TestEveryFormatChecksItsDetectorNames:
 
         Written because a mutation survived: narrowing the pre-flight's channel argument from
         ``{"gwf", "hdf5"}`` to ``"hdf5"`` alone changed nothing any test could see, which is exactly the
-        shape of the round-6 defect -- a rule covering one format while the docstring claims two.
+        shape of an earlier defect -- a rule covering one format while the docstring claims two.
         """
         with pytest.raises(ValueError, match="group separator"):
             DefaultNoiseSimulator().run(self._bypassed(tmp_path, ["H1"], format="gwf", channel="MOCK/NOISE"))
@@ -657,7 +656,7 @@ class TestEveryFormatChecksItsDetectorNames:
         The other tests in this class cannot see this: they point at `tmp_path`, which pytest has already
         created, so the `mkdir` is a no-op and "nothing left behind" holds either way. A real caller
         naming a directory that does not exist yet had it created and then kept, by a run that refused to
-        do anything. A reviewer pointed out both the behaviour and why the tests were blind to it.
+        do anything.
         """
         target = tmp_path / "not-created-yet"
 
@@ -670,7 +669,7 @@ class TestEveryFormatChecksItsDetectorNames:
         """Which error the caller sees, when the config is wrong in two ways at once.
 
         `_configure_simulator` ran before the check, so an unloadable component raised first and the
-        caller was told about the component while the name went unmentioned -- and, a reviewer noted, a
+        caller was told about the component while the name went unmentioned -- and a
         colored component reads its PSD file in `__init__`, so the masking error can come from disk I/O
         performed on behalf of a run that was never going to be allowed.
         """
@@ -740,9 +739,7 @@ class TestThePrefixIsANameToo:
 class TestAnEmptyNameIsNotAName:
     """A rule written as a character test passes the empty string, which names nothing.
 
-    Found by a reviewer in the confirming round. The other reviewer read these as pre-existing and
-    non-blocking; on `main` every HDF5 case raises `ValidationError` instead, because the format could
-    not be represented at all -- so the HDF5 failures are surfaces this branch opened, not old ones.
+    The HDF5 cases came with the HDF5 format itself; before it, each of them raised `ValidationError`.
     """
 
     def test_an_empty_detector_is_refused(self) -> None:
@@ -759,8 +756,8 @@ class TestAnEmptyNameIsNotAName:
     def test_an_empty_channel_override_is_refused(self) -> None:
         """The worst of the three: it raised `TypeError` *after* creating the file.
 
-        `noise_H-H1_0-1.hdf5` was left behind by a run that then failed -- the partial write this branch
-        spent several rounds eliminating, reintroduced through a name nobody thought to reject.
+        `noise_H-H1_0-1.hdf5` was left behind by a run that then failed -- the partial write that the other
+        checks eliminate, reintroduced through a name that no rule rejected.
         """
         with pytest.raises(ValueError, match="empty"):
             OutputConfig(format="hdf5", channels={"H1": ""})
@@ -789,7 +786,7 @@ class TestAnEmptyNameIsNotAName:
 class TestTheCurrentGroupToken:
     """`.` is HDF5's name for the current group, so it cannot name a dataset.
 
-    Found in round 11, and the same shape as the empty channel: h5py raises after opening the file,
+    It has the same shape as the empty channel: h5py raises after opening the file,
     leaving a partial artifact. It is the third degenerate value a pure character rule could not see --
     after the empty string, and unlike whitespace, which is merely odd.
     """
@@ -847,7 +844,7 @@ class TestTheCurrentGroupToken:
 class TestTheNulByte:
     """The fourth structurally-invalid value, and the only control character that breaks anything.
 
-    Found in round 12, when the brief asked what the next one would be. HDF5 stores names as VLEN
+    HDF5 stores names as VLEN
     strings, which cannot embed a NUL: h5py raises after opening the file, leaving a partial artifact.
     A POSIX path cannot contain one either, so it breaks a `.npy` file name as well.
     """
@@ -1058,7 +1055,7 @@ class TestTheWriterAndThePreflightAgreeOnNames:
 
     With `prefix=""` the writer wrote `_H1.npy` while the pre-flight checked `H1.npy`, so a name one byte
     under the limit passed the check and failed the write -- leaving the `.npy` artifact behind and raising
-    on the sidecar. A reviewer found it. The check now calls the same helpers the writers call, which is
+    on the sidecar. The check now calls the same helpers the writers call, which is
     why this test asserts the *names*, not just the refusal.
     """
 
@@ -1091,10 +1088,10 @@ class TestTheWriterAndThePreflightAgreeOnNames:
 class TestTwoDetectorsOneFile:
     """`_hdf5_name` claimed the name was unique "by construction". It is injective, not unique.
 
-    A reviewer caught the claim in round 14. The name is injective in the detector *as a Python string*;
+    The name is injective in the detector *as a Python string*;
     APFS and NTFS compare file names without regard to case, so `["H1", "h1"]` reported two paths and
     wrote one file, one detector's samples overwriting the other's. That is the same silent loss that made
-    this writer name artifacts after the detector instead of the channel back in round 2.
+    this writer name artifacts after the detector instead of the channel.
     """
 
     @pytest.mark.parametrize("artifact_format", ["npy", "hdf5", "gwf"])
@@ -1163,7 +1160,7 @@ class TestTwoDetectorsOneFile:
 
 
 class TestSidecarsThatCollideWhenTheArtifactsDoNot:
-    """Round 17: the sidecar name is not checked, and the reason given for not checking it was wrong.
+    """The sidecar name was once not checked, and the reason given for not checking it was wrong.
 
     The pre-flight checked artifact names only, on the argument that a sidecar is
     `{prefix}_{detector}.json`, so two detectors can only collide there if they collide in the detector --
@@ -1177,8 +1174,7 @@ class TestSidecarsThatCollideWhenTheArtifactsDoNot:
     error. The loss is filesystem-dependent -- APFS and NTFS fold case, ext4 does not -- which is exactly
     why `reject_colliding_names` folds case rather than asking the filesystem.
 
-    Codex found it in round 17; the sidecar-name docstring in `TestTwoDetectorsOneFile` had claimed for
-    three rounds that the sidecar was what refused these configurations, and it never was.
+    The sidecar check is a rule of its own: the artifact check does not refuse these configurations.
     """
 
     @staticmethod
@@ -1267,7 +1263,7 @@ class TestSidecarsThatCollideWhenTheArtifactsDoNot:
 class TestARepeatedDetectorOnTheBypassPath:
     """The repeat rule needed the same two layers every other name rule here has.
 
-    Round 15: I put it in the config validator only. Both reviewers found that `run` collects its names
+    In the config validator alone it is not enough: `run` collects its names
     into dicts keyed by detector, so an exact repeat collapses to one entry *before* the collision check
     looks at them -- on the very path the pre-flight exists to cover.
     """
@@ -1334,12 +1330,11 @@ class TestEachFieldsMessageIsItsOwn:
     lead-in and should, since they take the same rule. What a test needs is a clause it can match that
     only one field can produce, and that is what this asserts.
 
-    Three review rounds landed on this. `compose_frame_name` re-asserting the channel rule meant a bad
+    This went wrong more than once. `compose_frame_name` re-asserting the channel rule meant a bad
     detector -- whose resolved channel contains it -- reached the channel check first; while the messages
     shared wording, a test proving `FrameWriter.write`'s detector check was satisfied by a channel
     refusal, and the mutation deleting that check survived. Splitting the first half fixed one case and
-    left the Windows clause shared, which opencode caught the same way. Codex then caught the claim
-    itself over-reaching, which is why the docstring above says less than the last one did.
+    left the Windows clause shared, with the same effect.
 
     So the property is asserted here rather than maintained by care: if someone gives two fields the same
     trailing clause, this fails before a mutation has to.

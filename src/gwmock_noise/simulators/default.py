@@ -147,7 +147,7 @@ class DefaultNoiseSimulator(BaseNoiseSimulator):
         will actually use. The pre-flight originally re-derived it and got the empty-prefix case wrong --
         it modelled `f"{detector}.npy"` while the writer wrote `f"_{detector}.npy"` -- so a name one byte
         under the limit passed the check and failed the write, leaving the artifact behind and raising on
-        the sidecar. A reviewer found it. Two expressions for one name is the defect; one function is the
+        the sidecar. Two expressions for one name is the defect; one function is the
         fix.
         """
         return f"{config.output.prefix}_{detector}.npy"
@@ -264,8 +264,8 @@ class DefaultNoiseSimulator(BaseNoiseSimulator):
 
         That is *not* the same as unique on disk, which this docstring used to claim: the name is
         injective in the detector as a Python string, while APFS and NTFS compare file names without
-        regard to case, so ``["H1", "h1"]`` returned two paths and wrote one file. A reviewer caught the
-        claim. Collisions are now rejected before anything is written.
+        regard to case, so ``["H1", "h1"]`` returned two paths and wrote one file.
+        Collisions are now rejected before anything is written.
 
         Three attempts got here, and the discarded two are worth stating because each looked right.
 
@@ -276,7 +276,7 @@ class DefaultNoiseSimulator(BaseNoiseSimulator):
         Escaping the colon to an underscore then made the name **not injective**: with
         ``channels={"H1": "H1:A:B", "H2": "H1:A_B"}`` both detectors produced
         ``H-H1_A_B_1000000000-4.hdf5``, so one silently overwrote the other and both returned paths
-        pointed at the single surviving file. A reviewer demonstrated it on disk. The default channel
+        pointed at the single surviving file. The default channel
         already contains an underscore, so the name could not be parsed back either.
 
         Dropping the channel from the *name* removes both of those, at the cost of a name that says less
@@ -339,7 +339,7 @@ class DefaultNoiseSimulator(BaseNoiseSimulator):
         per format: only the writer knows that HDF5 adds an epoch and a duration while `npy` adds
         neither. Every format also writes the JSON sidecar, so that name is checked whatever the format.
 
-        `gwf` was absent here on purpose until round 16, on the grounds that `FrameWriter` composes and
+        `gwf` was once absent here on purpose, on the grounds that `FrameWriter` composes and
         checks its own names. It does, but only once it exists, and constructing it needs a backend and
         creates the output directory -- so the name error arrived after the side effect, or not at all.
         It is composed here now, from the writer's own `compose_frame_name`.
@@ -354,7 +354,7 @@ class DefaultNoiseSimulator(BaseNoiseSimulator):
         # Before the names are collected, not after. Each map below is keyed by detector, so an exact
         # repeat collapses into one entry and the collision check then sees nothing wrong -- which is how
         # `model_construct(detectors=["H1", "H1"])` reported one artifact for two detectors and wrote one
-        # file. Both reviewers found it: the config validator alone was never going to be enough, on the
+        # file. The config validator alone was never going to be enough, on the
         # very path this pre-flight exists to cover.
         reject_repeated(config.detectors)
 
@@ -373,10 +373,10 @@ class DefaultNoiseSimulator(BaseNoiseSimulator):
             artifacts = {detector: self._numpy_name(config=config, detector=detector) for detector in config.detectors}
         elif config.output.format == "gwf":
             # Composed here as well as in the writer, from the writer's own function. Leaving GWF names to
-            # `FrameWriter` was mine and was wrong: its `__init__` requires a backend and creates the
+            # `FrameWriter` was wrong: its `__init__` requires a backend and creates the
             # output directory, so an over-long frame name got as far as creating the directory, and on a
-            # machine without a backend the `ImportError` masked the name error entirely. A reviewer found
-            # it. Re-deriving the name here instead would be round 13's defect again, so this calls
+            # machine without a backend the `ImportError` masked the name error entirely.
+            # Re-deriving the name here instead would give one name two expressions, so this calls
             # `compose_frame_name`, which the writer also calls.
             artifacts = {
                 detector: compose_frame_name(
@@ -411,7 +411,7 @@ class DefaultNoiseSimulator(BaseNoiseSimulator):
         # does not hold for `gwf`, whose name embeds the resolved *channel*: with
         # `channels={"H1": "X1:A", "h1": "Y1:B"}` the frame names differ, the artifact check passes, and
         # the sidecars still fold onto one file. Measured before this line existed -- two frames written,
-        # one `noise_H1.json` left holding `h1`'s metadata, no error raised. Codex found it in round 17.
+        # one `noise_H1.json` left holding `h1`'s metadata, no error raised.
         #
         # After the artifact check, not before it, so that the formats where both collide go on blaming
         # the artifact name -- the one the caller chose.
@@ -426,7 +426,7 @@ class DefaultNoiseSimulator(BaseNoiseSimulator):
         # a bypassed detector still reached the numpy and frame writers. Below the `mkdir` and
         # `_configure_simulator` calls, a refused run still created the output directory, and a component
         # that failed to load raised first, so the caller was told about the component and never about the
-        # name. All three were reviewers'. It depends on nothing but the config, so nothing needs to happen
+        # name. It depends on nothing but the config, so nothing needs to happen
         # before it. Every format names its artifact *and* its sidecar after the detector, so that rule is
         # universal; only the formats that carry a channel have a channel to check.
         check_artifact_names(
