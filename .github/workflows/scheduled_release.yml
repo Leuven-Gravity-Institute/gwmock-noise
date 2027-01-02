@@ -84,8 +84,6 @@ jobs:
                   # truthy in a shell test and would have passed `--allow-major-bump` on every run that
                   # left it off. Resolving it here rather than in `run:` keeps that distinction from
                   # mattering. On a `schedule` event `inputs` is absent, which is falsy -- the default.
-                  # An earlier version of this comment claimed the string-`false` pitfall applied to
-                  # this code; codex corrected it, citing the workflow-syntax docs.
                   ALLOW_MAJOR_BUMP:
                       ${{ inputs.allow_major_bump && '--allow-major-bump' || ''
                       }}

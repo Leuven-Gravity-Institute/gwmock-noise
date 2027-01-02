@@ -37,3 +37,11 @@ reason = "Adds tool.importlinter to the watched settings, so that a change to th
 [[change]]
 item = "setting-changed: .pre-commit-config.yaml"
 reason = "The import-linter hook starts Python directly instead of through `env`, which a Windows shell may not have. It reads the same settings and the same source, still without a cache. No other hook changes."
+
+[[change]]
+item = "setting-changed: .github/workflows/ci.yml"
+reason = "Rewords one comment about the GWpy jobs. No job, step or setting changes."
+
+[[change]]
+item = "setting-changed: .github/workflows/scheduled_release.yml"
+reason = "Removes two comment lines about an earlier version of the comment itself. No job, step or setting changes."
