@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from abc import abstractmethod
 from collections.abc import Iterator
 from typing import Any, Protocol, runtime_checkable
 
@@ -17,6 +18,7 @@ class NoiseSimulator(Protocol):
     detectors: list[str]
     seed: int | None
 
+    @abstractmethod
     def generate(
         self,
         duration: float,
@@ -25,8 +27,8 @@ class NoiseSimulator(Protocol):
         seed: int | None = None,
     ) -> dict[str, np.ndarray]:
         """Generate per-detector strain arrays."""
-        ...
 
+    @abstractmethod
     def generate_stream(
         self,
         chunk_duration: float,
@@ -35,9 +37,8 @@ class NoiseSimulator(Protocol):
         seed: int | None = None,
     ) -> Iterator[dict[str, np.ndarray]]:
         """Yield per-detector strain chunks lazily."""
-        ...
 
     @property
+    @abstractmethod
     def metadata(self) -> dict[str, Any]:
         """Return simulator metadata."""
-        ...

@@ -94,3 +94,23 @@ def test_dummy_generate_joint_stream_returns_iterator() -> None:
     assert isinstance(stream, Iterator)
     first = next(stream)
     assert isinstance(first, JointRealization)
+
+
+@pytest.mark.parametrize(
+    ("protocol", "methods"),
+    [
+        (NoiseSimulator, {"generate", "generate_stream", "metadata"}),
+        (JointStrainWitnessSimulator, {"generate_joint", "generate_joint_stream", "covariance", "metadata"}),
+    ],
+)
+def test_a_subclass_of_a_protocol_has_to_define_every_method(protocol: type, methods: set[str]) -> None:
+    """A class that names the protocol as its base and leaves one method out cannot be created.
+
+    Otherwise the missing method would be the protocol's own, which returns `None`.
+    """
+    defined = dict.fromkeys(methods, lambda self: None)
+    type("Complete", (protocol,), defined)()
+    for missing in methods:
+        incomplete = type("Incomplete", (protocol,), {name: body for name, body in defined.items() if name != missing})
+        with pytest.raises(TypeError, match=rf"abstract method '?{missing}\b"):
+            incomplete()
