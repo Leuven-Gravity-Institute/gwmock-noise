@@ -422,8 +422,8 @@ def _writer_over_fake_backend(
 ) -> FrameWriter:
     """Return a `FrameWriter` over a fake GWF backend, writing real (empty) files at the composed paths.
 
-    One helper rather than the three near-copies this file had grown: CodeRabbit flagged the duplication
-    on the PR, and two of the copies were already identical, which is how a fake drifts from the real
+    One helper rather than the three near-copies this file had grown:
+    two of the copies were already identical, which is how a fake drifts from the real
     interface it stands for without anything failing.
 
     Args:
@@ -674,12 +674,12 @@ class TestGwfNamesAreCheckedBeforeAnythingExists:
 class TestWriteSegmentsChecksNamesToo:
     """`write` ran the character rules and `write_segments` did not.
 
-    CodeRabbit found it on the PR, and the consequence was not cosmetic. `write_segments` went straight
+    The consequence was not cosmetic. `write_segments` went straight
     to `_check_frame_name_lengths`, which reaches `compose_frame_name` and evaluates `detector[0]`, so an
     empty detector raised `IndexError` from inside the composer while the docstring promised `ValueError`.
     The empty detector is exactly the case `reject_unsafe` exists to turn into a statement about the name.
 
-    This is the reach problem the branch has now hit four times -- a rule present at one entry point and
+    This is a problem of reach -- a rule present at one entry point and
     missing from another -- and `test_rule_reach.py` could not see it, because it drives `run`, and `run`
     never calls `write_segments`.
     """

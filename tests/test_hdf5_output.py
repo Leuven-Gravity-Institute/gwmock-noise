@@ -908,7 +908,7 @@ class TestTheNulByte:
 
 
 class TestTheComposedNameLength:
-    """The fifth structurally-invalid value, and the first found by fuzzing rather than by review.
+    """The fifth structurally-invalid value: a name that is too long.
 
     The limit belongs to the composed file name, not to any one field: a 248-character detector is fine
     alone and not once `noise_`, an epoch, a duration and `.hdf5` surround it. It is the partial-write

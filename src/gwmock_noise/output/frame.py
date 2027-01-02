@@ -250,7 +250,7 @@ class FrameWriter:
         """
         # The character rules first, exactly as `write` runs them, and for the same reason: this is public
         # API and the caller may have gone through no config at all. `write` had them and this did not, so
-        # the order was inverted for one of the two entry points -- CodeRabbit found it on the PR. The
+        # the order was inverted for one of the two entry points. The
         # consequence was not cosmetic: `_check_frame_name_lengths` reaches `compose_frame_name`, which
         # evaluates `detector[0]`, so `detectors=[""]` raised `IndexError` here while the docstring
         # promised `ValueError`. The empty detector is precisely the case `reject_unsafe` exists to turn

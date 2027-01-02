@@ -14,7 +14,7 @@
 
 The scheduled release asks `git-cliff --bumped-version` for the tag, and git-cliff's default takes a
 breaking change straight to the next major. At `v0.10.2` with the `fix(output)!` from #300 merged, that
-answer is `v1.0.0` -- measured on the review machine, not predicted -- and `v1.x` declares a stable API this package is not
+answer is `v1.0.0` -- measured, not predicted -- and `v1.x` declares a stable API this package is not
 ready to promise.
 
 So the rule, and what these tests pin:

@@ -226,7 +226,7 @@ def reject_overlong(name: str, *, described_as: str) -> str:
 
     Checked on the **composed** artifact name rather than on any one field, because that is what the
     filesystem sees: a 250-character detector is fine alone and not once a prefix, an epoch, a duration
-    and a suffix are around it. Found by fuzzing names against both writers rather than by review, and it
+    and a suffix are around it. It
     matters for the same reason the other name rules do: with several detectors, the over-long one failed
     *after* the earlier detectors' artifacts were written, leaving a partial set on disk and an `OSError`
     from inside h5py or numpy instead of a statement about the name.
