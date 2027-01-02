@@ -30,7 +30,7 @@ jobs:
                     # lowest-direct leg above at the declared floor. It is one test, and GWpy brings
                     # astropy and matplotlib with it, so it does not belong on all ten legs -- but a
                     # compatibility guard that skips everywhere is indistinguishable from one that
-                    # passes, which is how it stayed broken through a whole review round.
+                    # passes, which is how it once stayed broken unnoticed.
                     - os: ubuntu-latest
                       python-version: '3.13'
                       resolution: highest
