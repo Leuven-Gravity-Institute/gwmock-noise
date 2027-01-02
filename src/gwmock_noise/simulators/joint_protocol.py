@@ -19,6 +19,7 @@ already used by :class:`~gwmock_noise.simulators.multichannel.MultichannelNoiseS
 
 from __future__ import annotations
 
+from abc import abstractmethod
 from collections.abc import Iterator
 from dataclasses import dataclass
 from enum import StrEnum
@@ -129,6 +130,7 @@ class JointStrainWitnessSimulator(Protocol):
     witnesses: list[str]
     seed: int | None
 
+    @abstractmethod
     def generate_joint(
         self,
         duration: float,
@@ -138,8 +140,8 @@ class JointStrainWitnessSimulator(Protocol):
         seed: int | None = None,
     ) -> JointRealization:
         """Generate one simultaneous strain+witness realization."""
-        ...
 
+    @abstractmethod
     def generate_joint_stream(
         self,
         chunk_duration: float,
@@ -156,16 +158,15 @@ class JointStrainWitnessSimulator(Protocol):
         same contract ``NoiseSimulator.generate_stream`` makes for
         strain-only output.
         """
-        ...
 
+    @abstractmethod
     def covariance(self) -> JointCovariance:
         """Return the joint one-sided cross-spectral density over all channels."""
-        ...
 
     @property
+    @abstractmethod
     def metadata(self) -> dict[str, Any]:
         """Return simulator metadata (same role as ``NoiseSimulator.metadata``)."""
-        ...
 
 
 __all__ = [
