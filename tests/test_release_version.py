@@ -14,7 +14,7 @@
 
 The scheduled release asks `git-cliff --bumped-version` for the tag, and git-cliff's default takes a
 breaking change straight to the next major. At `v0.10.2` with the `fix(output)!` from #300 merged, that
-answer is `v1.0.0` -- measured on the review machine, not predicted -- and `v1.x` declares a stable API this package is not
+answer is `v1.0.0` -- measured, not predicted -- and `v1.x` declares a stable API this package is not
 ready to promise.
 
 So the rule, and what these tests pin:
@@ -140,7 +140,7 @@ class TestWhitespaceNeverReachesTheTag:
     The parser stripped before matching, and the untouched path then returned the *original* string --
     so `" v2.0.0 "` was validated as `v2.0.0` and emitted with its spaces intact, and
     `git check-ref-format 'refs/tags/ v2.0.0 '` rejects that. The demoted path happened to be safe,
-    because it rebuilds the string from parsed numbers rather than passing one through. Codex found it:
+    because it rebuilds the string from parsed numbers rather than passing one through:
     validating a normalised copy and returning the raw one is the gap.
     """
 

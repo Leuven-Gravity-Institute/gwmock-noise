@@ -239,7 +239,7 @@ def test_frame_writer_channels_dict_falls_back_for_unmapped_detector(
 class TestTheWriterChecksItsOwnInputs:
     """`FrameWriter` is public API, so a caller can reach it without a `NoiseConfig`.
 
-    Both reviewers found this in round 8 of the HDF5 work: the simulator's pre-flight closed the path
+    The simulator's pre-flight closed the path
     through `run()`, and left the writer itself open. It is not a second copy of the config's rule -- a
     direct caller never passes through the config at all -- but it is the same rule, from `naming`.
     """
@@ -251,7 +251,7 @@ class TestTheWriterChecksItsOwnInputs:
         return FrameWriter(FixedNoiseSimulator(), gps_start=100.0, output_dir=tmp_path, **kwargs)
 
     def test_a_detector_carrying_path_syntax_is_refused(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-        """A reviewer's exact reproduction: this returned `H-H1/A:MOCK_NOISE_100-2.gwf`."""
+        """Without the check this returned `H-H1/A:MOCK_NOISE_100-2.gwf`."""
         writer = self._writer(tmp_path, monkeypatch)
         (tmp_path / "H-H1").mkdir()
 
@@ -265,7 +265,7 @@ class TestTheWriterChecksItsOwnInputs:
     ) -> None:
         """Why `write` re-checks the channel when `__init__` already did.
 
-        A reviewer's second reproduction was `FrameWriter(..., channel="MOCK/NOISE")`, which is refused at
+        `FrameWriter(..., channel="MOCK/NOISE")` is refused at
         construction now, so that input cannot reach `write` at all. `channel` is a plain public
         attribute, though, so assigning to it afterwards gets there instead, and without the check in
         `write` that produced `H-H1_MOCK/NOISE_100-2.gwf`. Written because the construction-time check
@@ -291,8 +291,7 @@ class TestTheWriterChecksItsOwnInputs:
         """The channel is known before any detector is, so it is refused before the `mkdir`.
 
         `__init__` creates `output_dir`. Refusing only at `write` would leave a directory made for a
-        writer that was never going to be allowed to write -- the mistake the simulator made and a
-        reviewer caught there.
+        writer that was never going to be allowed to write -- a mistake the simulator once made.
         """
         target = tmp_path / "not-created-yet"
 
@@ -338,7 +337,7 @@ class TestTheWriterChecksItsOwnInputs:
 
 
 class TestRoundNineGaps:
-    """Three things round 9 found: an unchecked prefix, a masked check, and a partial write."""
+    """Three gaps that were closed together: an unchecked prefix, a masked check, and a partial write."""
 
     @staticmethod
     def _fake_backend(monkeypatch: pytest.MonkeyPatch) -> Any:
@@ -365,7 +364,7 @@ class TestRoundNineGaps:
         return frame_output
 
     def test_a_prefix_carrying_path_syntax_is_refused(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-        """The prefix is a file-name component, and for nine rounds it was the unchecked one."""
+        """The prefix is a file-name component, and it was once the unchecked one."""
         self._fake_backend(monkeypatch)
 
         with pytest.raises(ValueError, match="path syntax"):
@@ -395,7 +394,7 @@ class TestRoundNineGaps:
     def test_an_invalid_later_segment_writes_nothing_at_all(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """The partial write both reviewers reproduced.
+        """A partial write is what an invalid later segment used to leave.
 
         The existing test at the top of this file passes a single invalid segment, which fails before
         anything is written and so cannot see this. Here the first segment is valid: it used to be
@@ -423,8 +422,8 @@ def _writer_over_fake_backend(
 ) -> FrameWriter:
     """Return a `FrameWriter` over a fake GWF backend, writing real (empty) files at the composed paths.
 
-    One helper rather than the three near-copies this file had grown: CodeRabbit flagged the duplication
-    on the PR, and two of the copies were already identical, which is how a fake drifts from the real
+    One helper rather than the three near-copies this file had grown:
+    two of the copies were already identical, which is how a fake drifts from the real
     interface it stands for without anything failing.
 
     Args:
@@ -468,8 +467,7 @@ def _writer_over_fake_backend(
 class TestComposedFrameNameLength:
     """Frames compose their own names, so they need their own length check.
 
-    Left out of the first length fix deliberately rather than guessed at, and flagged as absent in the
-    round-13 brief; a reviewer then demonstrated both ways it bites.
+    The first length fix left them out. The tests below show both ways that bites.
     """
 
     _writer = staticmethod(_writer_over_fake_backend)
@@ -478,8 +476,8 @@ class TestComposedFrameNameLength:
         """A frame name carries the channel as well as the epoch, so it hits the limit soonest.
 
         The boundary was measured, not assumed: at epoch `0` with no prefix, 234 characters composes to
-        exactly 255 bytes and 235 to 256. This test first used 232 -- the length from the reviewer's
-        *two-segment* reproduction, where the second segment's ten-digit epoch is what pushes it over --
+        exactly 255 bytes and 235 to 256. This test first used 232 -- the length from the
+        *two-segment* case, where the second segment's ten-digit epoch is what pushes it over --
         and failed with DID NOT RAISE, because at epoch `0` that name fits.
         """
         writer = self._writer(tmp_path, monkeypatch, prefix="")
@@ -502,7 +500,7 @@ class TestComposedFrameNameLength:
     def test_a_later_segment_that_will_not_fit_stops_the_whole_sequence(
         self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
     ) -> None:
-        """The reviewer's reproduction: segment 2's epoch is longer than segment 1's.
+        """Segment 2's epoch is longer than segment 1's.
 
         `(0, 1)` composes a name that fits and `(1000000000, 1000000001)` does not, so the first frame was
         written and left behind with `gps_start` advanced while the second raised `OSError` from GWpy.
@@ -633,10 +631,10 @@ class TestARepeatedDetectorReachesTheFrameWriter:
 class TestGwfNamesAreCheckedBeforeAnythingExists:
     """The GWF path had no pre-flight at all, and `FrameWriter` cannot supply one.
 
-    Round 16. `run()` composed names for `npy` and `hdf5` and left GWF to the writer -- my comment said so
-    -- but `FrameWriter.__init__` requires a backend and creates the output directory, so an over-long
+    `run()` composed names for `npy` and `hdf5` and left GWF to the writer,
+    but `FrameWriter.__init__` requires a backend and creates the output directory, so an over-long
     frame name got as far as creating the directory, and on a machine with no GWF backend the `ImportError`
-    masked the name error entirely. A reviewer found it.
+    masked the name error entirely.
     """
 
     def test_an_overlong_gwf_name_is_refused_before_the_directory_is_created(self, tmp_path: Path) -> None:
@@ -659,7 +657,7 @@ class TestGwfNamesAreCheckedBeforeAnythingExists:
     def test_the_composer_is_the_one_the_writer_uses(self, tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
         """One expression for the frame name, checked by comparing the two callers' output.
 
-        Re-deriving it in the pre-flight is round 13's defect; this asserts the pre-flight's name is the
+        Re-deriving it in the pre-flight let the two drift apart once; this asserts the pre-flight's name is the
         writer's name rather than trusting that they were written to agree.
         """
         frame_output = import_module("gwmock_noise.output.frame")
@@ -676,12 +674,12 @@ class TestGwfNamesAreCheckedBeforeAnythingExists:
 class TestWriteSegmentsChecksNamesToo:
     """`write` ran the character rules and `write_segments` did not.
 
-    CodeRabbit found it on the PR, and the consequence was not cosmetic. `write_segments` went straight
+    The consequence was not cosmetic. `write_segments` went straight
     to `_check_frame_name_lengths`, which reaches `compose_frame_name` and evaluates `detector[0]`, so an
     empty detector raised `IndexError` from inside the composer while the docstring promised `ValueError`.
     The empty detector is exactly the case `reject_unsafe` exists to turn into a statement about the name.
 
-    This is the reach problem the branch has now hit four times -- a rule present at one entry point and
+    This is a problem of reach -- a rule present at one entry point and
     missing from another -- and `test_rule_reach.py` could not see it, because it drives `run`, and `run`
     never calls `write_segments`.
     """
@@ -706,7 +704,7 @@ class TestWriteSegmentsChecksNamesToo:
             # Matched on the clause that names the *detector*, not on "reserved by Windows", which every
             # field's message used to carry. `H1|A` resolves to a channel of `H1|A:MOCK_NOISE`, so the
             # channel check refuses it too -- and this row exists to prove the detector rule reaches
-            # `write_segments`, which a channel refusal does not show. Opencode caught it in round 19c.
+            # `write_segments`, which a channel refusal does not show.
             (["H1|A"], "MOCK_NOISE", "file name a detector becomes"),
             (["H1\nA"], "MOCK_NOISE", "Windows reserves"),
             (["H1", "h1"], "MOCK_NOISE", "collide"),
@@ -760,15 +758,14 @@ class TestWriteSegmentsChecksNamesToo:
 
 
 class TestNoColonSurvivesIntoAFrameName:
-    """Round 19's own defect: the `IFO:` strip fell back to the raw channel when the suffix was empty.
+    """The `IFO:` strip once fell back to the raw channel when the suffix was empty.
 
     `compose_frame_name` took `channel.partition(":")` and then `channel_name or channel`, so a channel
     whose colon is trailing -- `"H1:"`, or `":"` alone -- produced an empty suffix, fell back to the
     unstripped channel, and put the colon straight back into the file name: `noise_H-H1_H1:_0-1.gwf`.
     The one-colon rule passed it, because there *is* only one colon.
 
-    Codex found it by probing the composer rather than by reading it, which is the only way this was
-    going to be found: the fallback exists for the colon-less case, and `partition` returns an empty
+    Reading the composer does not show it: the fallback exists for the colon-less case, and `partition` returns an empty
     suffix for both, so the two cases are indistinguishable to `or`.
     """
 
@@ -800,8 +797,7 @@ class TestNoColonSurvivesIntoAFrameName:
             ("X1:", "nothing after"),
             # The shape the previous version of this test missed. `split(":", 1)` drops only the first
             # colon, so `A:B:C` composed `noise_H-H1_B:C_0-1.gwf` -- a colon in a file name, which is
-            # the whole thing this change exists to prevent. Codex found it on the round-19b review,
-            # and it landed on the comment above the composer rather than on the config rule: the
+            # the whole thing this change exists to prevent. The
             # config refuses this input, and the composer claimed it could not emit a colon at all.
             ("A:B:C", "more than one"),
             ("H1:A:B", "more than one"),

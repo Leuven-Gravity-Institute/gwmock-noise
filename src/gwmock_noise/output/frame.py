@@ -40,10 +40,10 @@ def format_time_token(value: float) -> str:
     and `1e-7` was `"0"`. Two segments whose epochs did that composed one file name, and the second
     overwrote the first, reporting two paths to one file. Nothing caught it --
     `_check_frame_name_lengths` compares names across *detectors* within one segment, so two segments are
-    never compared with each other. A reviewer found it during the review of #298; it is issue #299.
+    never compared with each other. See issue #299.
 
-    Note the predicate: rounding alike, **not** being within a microsecond. Two comments of mine said the
-    latter, and codex refuted it with `1.0000004` and `1.0000006` -- `2e-7` apart, and formatted as `"1"`
+    Note the predicate: rounding alike, **not** being within a microsecond.
+    `1.0000004` and `1.0000006` are `2e-7` apart, and were formatted as `"1"`
     and `"1p000001"`. Being close was neither necessary nor sufficient; agreeing to six decimals was.
 
     Widening the precision moves the cliff rather than removing it. The convention already says what the
@@ -81,8 +81,8 @@ def compose_frame_name(*, detector: str, channel: str, gps_start: float, duratio
 
     The name embeds the channel, but not the channel's `IFO:` prefix. A resolved channel follows the
     `IFO:name` convention and so carries a colon -- and Windows reserves `:` for NTFS alternate data
-    streams, which made every GWF artifact unwritable there. CI caught that the hour this branch first ran
-    on Windows; eighteen review rounds on POSIX machines could not. The observatory convention drops the
+    streams, which made every GWF artifact unwritable there. Only a run
+    on Windows shows that; no run on a POSIX machine can. The observatory convention drops the
     same component for the same practical reason: `H-H1_HOFT_C00-1187008512-4096.gwf` carries the site
     letter, then `{detector}_{channel}`, and no colon anywhere.
 
@@ -101,10 +101,9 @@ def compose_frame_name(*, detector: str, channel: str, gps_start: float, duratio
     Module level, and taking no writer, because the simulator must know this name *before* a `FrameWriter`
     exists. `FrameWriter.__init__` requires a GWF backend and creates the output directory, so a run whose
     frame name is too long previously got as far as creating the directory -- and on a machine without a
-    backend the `ImportError` masked the name error entirely. A reviewer found that; the comment claiming
-    it was safe to leave GWF names to the writer was mine.
+    backend the `ImportError` masked the name error entirely.
 
-    The alternative was to re-derive the name in the pre-flight, which is the mistake round 13 caught: two
+    The alternative was to re-derive the name in the pre-flight, which was a mistake once: two
     expressions for one name drifted on the empty-prefix case. One function, called by the writer and by
     the pre-flight.
 
@@ -122,12 +121,12 @@ def compose_frame_name(*, detector: str, channel: str, gps_start: float, duratio
     # so the config validator and the pre-flight are not on the path a direct caller takes -- the same
     # reason `FrameWriter` re-checks the names `OutputConfig` has already checked.
     #
-    # Two rounds of review landed on this line. First `channel_name or channel` conflated "no prefix to
+    # This line was wrong twice. First `channel_name or channel` conflated "no prefix to
     # drop" with "nothing after the colon", so `"H1:"` fell through to the unstripped value and produced
     # `noise_H-H1_H1:_0-1.gwf`. The comment that replaced it then claimed no colon could survive, which
     # was true through a config and false on a direct call: `"A:B:C"` keeps its second colon through
-    # `split(":", 1)` and composed `noise_H-H1_B:C_0-1.gwf`. Codex found both. The rule that was right
-    # and did not reach a layer is the shape of five defects on this branch now, so the fix is reach,
+    # `split(":", 1)` and composed `noise_H-H1_B:C_0-1.gwf`. A rule that was right
+    # and did not reach a layer has been the shape of several defects here, so the fix is reach,
     # not another special case: whatever `reject_unsafe` refuses of a channel, this refuses too.
     reject_unsafe(channel, field="channel")
     # Exactly one colon or none is left, so this cannot leave one behind.
@@ -164,7 +163,7 @@ class FrameWriter:
         # Before the backend check and before the mkdir. Behind `_require_gwf_backend` these checks were
         # unreachable on a machine without a GWF backend -- the docstring promised a `ValueError` that
         # only an `ImportError` could precede, and the test passed only because it stubs the backend
-        # check out. A reviewer caught the inversion: `write` had this order right and `__init__` did
+        # check out. `write` had this order right and `__init__` did
         # not. Before the mkdir for the separate reason that a writer which will never be allowed to
         # write should leave no directory behind. Only the names known now are checked; detectors arrive
         # at `write`.
@@ -196,8 +195,8 @@ class FrameWriter:
         """
         # First, before the backend check and before generating. `FrameWriter` is public API, so this is
         # not a redundant re-assertion of what a config validator already did: a caller constructing the
-        # writer directly never passes through `NoiseConfig`. Reviewers found `write(detectors=["H1/A"])`
-        # returning `H-H1/A:MOCK_NOISE_100-2.gwf` -- a path below the output directory, reported as the
+        # writer directly never passes through `NoiseConfig`. Without it, `write(detectors=["H1/A"])`
+        # returned `H-H1/A:MOCK_NOISE_100-2.gwf` -- a path below the output directory, reported as the
         # artifact. The channel legitimately contains `:` here, since frame names embed it, which is why
         # the two rules stay distinct rather than collapsing into one character set.
         check_artifact_names(
@@ -251,7 +250,7 @@ class FrameWriter:
         """
         # The character rules first, exactly as `write` runs them, and for the same reason: this is public
         # API and the caller may have gone through no config at all. `write` had them and this did not, so
-        # the order was inverted for one of the two entry points -- CodeRabbit found it on the PR. The
+        # the order was inverted for one of the two entry points. The
         # consequence was not cosmetic: `_check_frame_name_lengths` reaches `compose_frame_name`, which
         # evaluates `detector[0]`, so `detectors=[""]` raised `IndexError` here while the docstring
         # promised `ValueError`. The empty detector is precisely the case `reject_unsafe` exists to turn
@@ -264,16 +263,16 @@ class FrameWriter:
 
         # Every segment validated before the first one is written. Checking inside the loop meant an
         # invalid second segment raised with the first already on disk and `gps_start` advanced, leaving
-        # the caller a partial set they never chose to keep and a writer whose state had moved. Both
-        # reviewers found it; it is the round-5 partial-write failure again, in the one place the
+        # the caller a partial set they never chose to keep and a writer whose state had moved. It is
+        # the partial-write failure again, in the one place the
         # artifact-name pre-flight does not reach, because the fault is in the segment list rather than
         # in a name.
         for gps_start, gps_end in segments:
             if gps_end <= gps_start:
                 raise ValueError(f"Invalid segment ({gps_start}, {gps_end}); expected gps_end > gps_start.")
             # Names too, and for every segment before the first is written. A frame name carries the
-            # epoch, so segment 2 can exceed the limit while segment 1 fits: a reviewer wrote segment
-            # `(0, 1)` and then `(1000000000, 1000000001)` with a 232-character detector, and the first
+            # epoch, so segment 2 can exceed the limit while segment 1 fits: with segments
+            # `(0, 1)` and then `(1000000000, 1000000001)` and a 232-character detector, the first
             # frame was left on disk with `gps_start` advanced while the second raised `OSError` from
             # inside GWpy. Checking inside the writing loop would have reproduced exactly that.
             self._check_frame_name_lengths(detectors=detectors, gps_start=gps_start, duration=gps_end - gps_start)
@@ -342,9 +341,7 @@ class FrameWriter:
         Kept as the name the HDF5 writer and the tests already call; the implementation moved to module
         level so `compose_frame_name` can use it without a writer.
 
-        This said "preserving sub-second precision" until issue #299 stopped that being true, and codex
-        caught it on review -- the wrapper is one line and was not where I looked when I changed what it
-        wraps.
+        It does not preserve sub-second precision, since issue #299.
 
         Returns:
             The token, which is the value's integer form.

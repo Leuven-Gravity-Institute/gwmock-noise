@@ -394,8 +394,8 @@ def test_the_expected_count_is_the_product_of_every_factor_it_reports() -> None:
     **The fixture runs at participation 0.5 rather than at the registered 1.0, and that is
     the whole point of it.** A factor of one is invisible in a product, so at the registered
     participation this assertion holds just as well for an implementation that never
-    multiplied by participation at all -- a review found exactly that, by dropping the
-    factor from the product and watching the earlier version of this test pass. Every factor
+    multiplied by participation at all: with the factor dropped from the product, an
+    earlier version of this test passed. Every factor
     here therefore differs from one, and the loop below asserts that omitting *any* of them
     changes the answer, so the test states its own non-tautology rather than relying on the
     reader to check it.
@@ -437,8 +437,8 @@ def _documented_decomposition_rows() -> dict[str, dict[str, float]]:
     """Parse the anchor page's expected-count table into ``{class: {column: value}}``.
 
     Parsed rather than restated. A test carrying its own copy of the page's numbers pins
-    the copy, not the page, and the page is what a campaign reads: the review that prompted
-    this test found a table quoting the *naive* exponents the same page argues against,
+    the copy, not the page, and the page is what a campaign reads. The page once had
+    a table quoting the *naive* exponents the same page argues against,
     with every number in the code correct and nothing to catch the gap.
 
     Returns:
